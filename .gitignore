@@ -1,0 +1,8 @@
+.DS_Store
+.idea/
+.direnv/
+result
+result-*
+*.img
+*.img.zst
+distant-secret.nix

@@ -1,0 +1,73 @@
+# AGENTS.md
+
+NixOS flake for the home NAS. It holds the family's only copy of a lot of data, on an encrypted
+ZFS mirror. See `README.md` for hardware, storage, deployment and open items.
+
+## Owner preferences
+
+- Podman over Docker, FOSS over proprietary, everything declared in Nix rather than set by hand
+  on the NAS.
+- Give sources and be precise for factual claims (option names, versions, hardware
+  behaviour). Say when something is unverified.
+
+## Stack
+
+- NixOS `nixos-26.05`, as a flake. `flake.lock` pins nixpkgs and disko. Only update it
+  (`nix flake update`) when asked.
+- `system.stateVersion = "26.05"`. Do not change it.
+- Default (LTS) kernel. Do not switch to `linuxPackages_latest` or a custom kernel without
+  checking that ZFS supports it and that `it87_wdt` still works. Without the watchdog driver,
+  the NAS reboots every few minutes.
+- `networking.hostId` must not change, or ZFS will refuse to import the pool.
+
+## Layout
+
+`flake.nix` lists the modules. New services get their own file in `modules/`, added to that list.
+`hardware/generated.nix` is generated and gets overwritten whole: do not edit it, put
+hardware settings in `hardware/default.nix` instead. `hardware/disks.nix` holds the disko
+layout, used at install time, and the other mounts. Only ever declare the NVMe system disk
+under `disko.devices`, never the ZFS data disks.
+
+## Data safety
+
+- Never run commands that change `tank` (`zpool`/`zfs` destroy, rollback, detach, replace,
+  `labelclear`, `wipefs`, or disko on the data disks) unless explicitly asked for that action.
+- Refer to disks by `/dev/disk/by-id/…` (or `by-uuid`), never by `sdX`. The ids live in
+  `distant-secret.nix` under `disks`.
+- The ZFS key lives in `/etc/zfs/keys/tank.key` on the NAS. Never print it, copy it off the
+  NAS or commit it.
+
+## Secrets
+
+- `distant-secret.nix` is gitignored and holds personal values: login user, SSH keys, LAN
+  ranges, NAS address, disk ids. Never force-add it or print it. When you add a value to it, add a placeholder to
+  `distant-secret.example.nix` too, and read it in modules through the `secrets` argument.
+- Build with `path:.` (as the `Makefile` does). A git flake does not see the untracked file.
+- Assume the repo may become public. Never commit passwords, keys or password hashes. Point
+  options at files on the NAS instead (for example `passwordFile`, `environmentFile`).
+- Do not commit LAN addresses, disk serials or UUIDs either: put them in `distant-secret.nix`.
+
+## Deploying
+
+**Never deploy without an explicit instruction for that deploy.** That covers `make deploy`,
+`nixos-rebuild`, reboots, and any state-changing command over SSH to the NAS. Read-only
+commands for diagnosis (`systemctl status`, `zpool status`, `journalctl`) are fine.
+
+- A deploy builds the folder as it is on disk (`path:.`), including uncommitted and
+  untracked files.
+- New kernel modules only load after a reboot.
+
+## Checking changes
+
+1. Look up option and package names with the `nixos` MCP server (see `.mcp.json`), using
+   channel `26.05`. Its default is `unstable`.
+2. Evaluate the whole system with `make check`.
+3. Run `prek run --all-files` (trailing whitespace, end-of-file, `nixfmt`, `statix`, `deadnix`).
+   The Nix tools run in the `nas-nix-tools` image from `make build-tools`.
+4. Say which of these you ran, and that nothing has been tested on the NAS.
+
+If the hook cannot run, do not bypass it with `--no-verify` without saying so.
+
+## Git
+
+- `master` is the main branch. Commit, push or open a PR only when asked.

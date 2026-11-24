@@ -1,0 +1,37 @@
+[[repos]]
+repo = "builtin"
+hooks = [
+  { id = "trailing-whitespace" },
+  { id = "end-of-file-fixer" },
+]
+
+# hardware/generated.nix is skipped: it is generated, and regenerating it would undo any fix.
+# The mount needs an absolute path: with Podman on macOS, "." resolves inside the VM.
+[[repos]]
+repo = "local"
+hooks = [
+  {
+    id = "nixfmt",
+    exclude = "^hardware/generated\\.nix$",
+    name = "nixfmt",
+    entry = "sh -c 'podman run --rm -v \"$PWD\":/src:z -w /src nas-nix-tools nixfmt \"$@\"' --",
+    language = "system",
+    files = "\\.nix$",
+  },
+  {
+    id = "statix",
+    name = "statix",
+    entry = "sh -c 'podman run --rm -v \"$PWD\":/src:z -w /src nas-nix-tools statix check'",
+    language = "system",
+    files = "\\.nix$",
+    pass_filenames = false,
+  },
+  {
+    id = "deadnix",
+    exclude = "^hardware/generated\\.nix$",
+    name = "deadnix",
+    entry = "sh -c 'podman run --rm -v \"$PWD\":/src:z -w /src nas-nix-tools deadnix --fail \"$@\"' --",
+    language = "system",
+    files = "\\.nix$",
+  },
+]

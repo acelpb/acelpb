@@ -1,0 +1,49 @@
+# Changelog
+
+Notable changes to the NAS and its configuration. Dates are when a change went live on the NAS,
+or, for repo-only changes, when they were committed. Format based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## Unreleased
+
+### Added
+
+- Repo tooling, as in acelpb: `nas-nix-tools` image (`Containerfile`), `Makefile` targets
+  `build-tools`, `check` and `deploy`, `prek` hooks (whitespace, `nixfmt`, `statix`, `deadnix`),
+  `nixos` MCP server config.
+- `README.md` and `AGENTS.md`, replacing the install handoff notes.
+- MIT licence.
+- `distant-secret.nix` (not in git) for the login user, SSH keys, LAN ranges, NAS address and
+  disk ids, with `distant-secret.example.nix` as a template. Builds now use `path:.`, and
+  `make deploy` reads the NAS address from it.
+
+### Changed
+
+- Hostname, Samba/NetBIOS name and flake system renamed from `nas` to `acelpb`: the NAS is now
+  `acelpb.local` on the network, and deploys use `path:.#acelpb`.
+- `install.sh` moved to `scripts/install.sh` and marked as reference only.
+- `hardware-configuration.nix` and `disk-config.nix` moved to `hardware/generated.nix` and
+  `hardware/disks.nix`, imported through `hardware/default.nix`. The Seagate mount moved from
+  `shares.nix` to `hardware/disks.nix`, and `shares.nix` moved to `modules/shares.nix`.
+- Nix files formatted with `nixfmt`; unused arguments and outdated comments removed.
+
+## 2026-11-24 — First install
+
+### Added
+
+- NixOS 26.05 on the internal NVMe SSD, installed with nixos-anywhere and disko (1G ESP on
+  `/boot`, ext4 on `/`). UGOS erased, no image kept.
+- Watchdog: `it87_wdt` loaded and fed by systemd (`RuntimeWatchdogSec = 30s`), as the firmware
+  leaves the IT8613E watchdog running.
+- ZFS pool `tank`: encrypted mirror (`aes-256-gcm`, raw key file) of the two WD40EZRZ 4 TB disks
+  from the QNAP, unlocked at boot. Scheduled scrub and trim enabled.
+- `tank/data` on `/srv/data`: 1.11 TiB (about 5M files) copied from the QNAP volume with
+  `rsync -aHAX`.
+- Samba shares `data` and `seagate` (SMB3+, LAN only, macOS `fruit` options), discovery through
+  Avahi and wsdd.
+- Seagate 1 TB NTFS drive mounted on `/srv/seagate` (ntfs3, `nofail`).
+- Login user and root login by SSH key only.
+
+### Removed
+
+- mdadm and LVM support, used only to read the QNAP volume during the migration.

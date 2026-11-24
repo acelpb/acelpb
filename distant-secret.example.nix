@@ -1,0 +1,29 @@
+# Copy to distant-secret.nix (ignored by git) and fill in. Build and deploy with `path:.`,
+# as the Makefile does: a git flake does not see untracked files.
+{
+  # Login user: owns the files on the shares, and is the only Samba user.
+  user = "alice";
+  # Public keys allowed to log in as that user and as root.
+  sshKeys = [ "ssh-ed25519 AAAA... you@your-machine" ];
+
+  network = {
+    # Where `make deploy` connects.
+    nasAddress = "192.168.1.10";
+    # Samba accepts clients from these ranges only.
+    ipv4 = "192.168.1.0/24";
+    ipv6 = "2001:db8:1234:5678::/64"; # the home /64, set by the ISP
+  };
+
+  # Always /dev/disk/by-id or by-uuid paths: sdX letters change between boots.
+  disks = {
+    # Internal NVMe SSD: disko target. Reinstalling WIPES this disk.
+    system = "/dev/disk/by-id/nvme-MODEL_SERIAL";
+    # External NTFS drive, mounted on /srv/seagate.
+    seagate = "/dev/disk/by-uuid/0123456789ABCDEF";
+    # ZFS mirror "tank". Not used by the config, kept for replacements.
+    tank = [
+      "/dev/disk/by-id/ata-MODEL_SERIAL1"
+      "/dev/disk/by-id/ata-MODEL_SERIAL2"
+    ];
+  };
+}

@@ -1,0 +1,3 @@
+# hardware/generated.nix is generated, and keys such as `boot.*` read better when kept
+# next to the comment that explains them.
+disabled = ["repeated_keys"]
