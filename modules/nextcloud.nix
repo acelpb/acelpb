@@ -1,0 +1,88 @@
+# Nextcloud on local.acelpb.com, reachable from the internet over IPv6 only (the address comes
+# from the static token set in configuration.nix). Same versions as the VPS (Nextcloud 35,
+# PostgreSQL 18) so its data can be moved here later.
+#
+# Before the first deploy, on the NAS:
+#   zfs create -o mountpoint=/srv/nextcloud tank/nextcloud
+#   install -d -m 700 /var/lib/secrets
+#   (umask 077; head -c 24 /dev/urandom | base64 > /var/lib/secrets/nextcloud-adminpass)
+{
+  config,
+  pkgs,
+  secrets,
+  ...
+}:
+let
+  hostName = "local.acelpb.com";
+  dataDir = "/srv/nextcloud"; # ZFS dataset tank/nextcloud
+in
+{
+  services.nextcloud = {
+    enable = true;
+    package = pkgs.nextcloud35;
+    inherit hostName;
+    https = true;
+    datadir = dataDir;
+
+    configureRedis = true;
+    maxUploadSize = "5G";
+
+    # Apps come from Nix only, as on the VPS: the app store makes `occ upgrade` crash.
+    appstoreEnable = false;
+    extraAppsEnable = true;
+    extraApps = {
+      inherit (config.services.nextcloud.package.packages.apps) calendar contacts;
+    };
+
+    database.createLocally = true;
+    config = {
+      dbtype = "pgsql";
+      adminuser = secrets.user;
+      adminpassFile = "/var/lib/secrets/nextcloud-adminpass";
+    };
+
+    settings = {
+      log_type = "file";
+      default_phone_region = "BE";
+      trashbin_retention_obligation = "auto, 30";
+      versions_retention_obligation = "auto, 90";
+    };
+
+    phpOptions."opcache.interned_strings_buffer" = "16";
+  };
+
+  # Pin the major version: PostgreSQL data needs a manual upgrade between majors.
+  services.postgresql.package = pkgs.postgresql_18;
+
+  # The data lives on tank: never start before ZFS has mounted it. Without the mount, Nextcloud
+  # stops on the missing .ocdata file instead of writing to the system disk.
+  systemd.services.nextcloud-setup = {
+    after = [ "zfs-mount.service" ];
+    requires = [ "zfs-mount.service" ];
+  };
+  systemd.services.phpfpm-nextcloud = {
+    after = [ "zfs-mount.service" ];
+    requires = [ "zfs-mount.service" ];
+  };
+
+  services.nginx = {
+    recommendedTlsSettings = true;
+    recommendedOptimisation = true;
+    recommendedGzipSettings = true;
+    virtualHosts.${hostName} = {
+      enableACME = true;
+      forceSSL = true;
+    };
+  };
+
+  # Let's Encrypt checks port 80 over IPv6, as the name has only an AAAA record.
+  security.acme = {
+    acceptTerms = true;
+    defaults.email = secrets.acmeEmail;
+  };
+
+  networking.firewall.allowedTCPPorts = [
+    80
+    443
+  ];
+}

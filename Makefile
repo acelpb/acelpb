@@ -1,7 +1,8 @@
 .PHONY: build-tools check deploy
 
 # The NAS address comes from distant-secret.nix (network.nasAddress); `make deploy NAS=…` overrides it.
-RUN = podman run --rm -it -e NAS="$(NAS)" -v "$(CURDIR)":/src:z -v "$(HOME)/.ssh":/root/.ssh:ro,z -w /src nas-nix-tools bash -ic
+# NIX_SSHOPTS skips ~/.ssh/config: its macOS-only options (UseKeychain) make Linux ssh refuse it.
+RUN = podman run --rm -it -e NAS="$(NAS)" -e NIX_SSHOPTS="-F /dev/null" -v "$(CURDIR)":/src:z -v "$(HOME)/.ssh":/root/.ssh:ro,z -w /src nas-nix-tools bash -ic
 
 build-tools:
 	podman build -t nas-nix-tools -f Containerfile .

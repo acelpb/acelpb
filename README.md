@@ -35,6 +35,32 @@ From local network `smb://acelpb.local/data`. macOS (Avahi) and Windows (wsdd) s
 
 The Seagate mount uses `nofail`, so the NAS boots without it.
 
+## Nextcloud
+
+`https://local.acelpb.com`, reachable from the internet over IPv6 only. The NAS uses a fixed
+IPv6 suffix (`network.ipv6Token` in `distant-secret.nix`), and the AAAA record points to
+`<ISP prefix>` + that suffix. `modules/ddns.nix` keeps the A and AAAA records up to date through
+the GoDaddy API: at once when the IPv6 address changes, and every 15 minutes for the public IPv4.
+It needs a GoDaddy token (scopes `domains.domain:read` and `domains.dns:update`) in
+`/var/lib/secrets/godaddy-token`, and exactly one A and one AAAA record for `local` to exist.
+
+Every address change the NAS sees is logged, to study how often Proximus changes them:
+
+```sh
+journalctl -u ddns-update -o short-iso -g '^IP (change|first seen):'
+```
+
+Data in the ZFS dataset `tank/nextcloud` (`/srv/nextcloud`), database in PostgreSQL 18 on the
+system disk. Same versions as the VPS, so its data can be moved here later.
+
+Before the first deploy, on the NAS:
+
+```sh
+zfs create -o mountpoint=/srv/nextcloud tank/nextcloud
+install -d -m 700 /var/lib/secrets
+(umask 077; head -c 24 /dev/urandom | base64 > /var/lib/secrets/nextcloud-adminpass)
+```
+
 ## Working on it
 
 Home system is not Nix based Everything runs in a Podman container. (ensure enough RAM)
@@ -64,6 +90,7 @@ make deploy NAS=…  # if the IP changed
 ## Plans
 - Snapshots and off-site backup with sanoid/syncoid and `zfs send`. The Seagate (1 TB) is too
   small for all of `tank`, but can hold the most important folders.
-- Nextcloud, moved from the OVH VPS (PostgreSQL, Redis, Collabora).
+- Move the VPS Nextcloud data to local.acelpb.com, then add Collabora, notify_push, mail and
+  the other apps.
 - Mail for acelpb.com, hosted here, paying only for outbound sending.
 - Home Assistant through the NixOS module (`extraComponents`, no add-ons).

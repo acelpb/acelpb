@@ -8,6 +8,12 @@ or, for repo-only changes, when they were committed. Format based on
 
 ### Added
 
+- Dynamic DNS for `local.acelpb.com` (`modules/ddns.nix`): updates the A and AAAA records through
+  the GoDaddy API when the IPv6 address changes (netlink events) or the public IPv4 changes
+  (checked every 15 minutes), calling GoDaddy only when an address changed.
+- Nextcloud 35 on `local.acelpb.com` (`modules/nextcloud.nix`): PostgreSQL 18, Redis, nginx
+  with Let's Encrypt, data on `tank/nextcloud`. Ports 80 and 443 opened.
+- Fixed IPv6 suffix on `enp4s0` (networkd token), for the AAAA record of `local.acelpb.com`.
 - Repo tooling, as in acelpb: `nas-nix-tools` image (`Containerfile`), `Makefile` targets
   `build-tools`, `check` and `deploy`, `prek` hooks (whitespace, `nixfmt`, `statix`, `deadnix`),
   `nixos` MCP server config.

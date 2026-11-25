@@ -25,6 +25,8 @@
           ./hardware
           ./configuration.nix
           ./modules/shares.nix
+          ./modules/nextcloud.nix
+          ./modules/ddns.nix
         ];
       };
     };

@@ -19,6 +19,16 @@
   networking.hostName = "acelpb";
   networking.hostId = "8425e349"; # required by ZFS; must not change once the pool exists
   networking.useNetworkd = true; # DHCP on both NICs
+  # Cabled NIC: same as the default DHCP unit, plus a fixed IPv6 suffix so the public address
+  # stays <ISP prefix>:<token>, which the AAAA record for local.acelpb.com points to.
+  systemd.network.networks."30-enp4s0" = {
+    matchConfig.Name = "enp4s0";
+    networkConfig = {
+      DHCP = "yes";
+      IPv6PrivacyExtensions = "kernel";
+    };
+    ipv6AcceptRAConfig.Token = "static:${secrets.network.ipv6Token}";
+  };
   time.timeZone = "Europe/Brussels";
 
   users.users.${secrets.user} = {

@@ -12,7 +12,12 @@
     # Samba accepts clients from these ranges only.
     ipv4 = "192.168.1.0/24";
     ipv6 = "2001:db8:1234:5678::/64"; # the home /64, set by the ISP
+    # Fixed suffix of the NAS's public IPv6 address (AAAA record of local.acelpb.com).
+    ipv6Token = "::10";
   };
+
+  # Let's Encrypt account email (expiry warnings).
+  acmeEmail = "a.borsu@gmail.com";
 
   # Always /dev/disk/by-id or by-uuid paths: sdX letters change between boots.
   disks = {
