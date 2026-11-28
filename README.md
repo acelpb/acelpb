@@ -61,6 +61,24 @@ install -d -m 700 /var/lib/secrets
 (umask 077; head -c 24 /dev/urandom | base64 > /var/lib/secrets/nextcloud-adminpass)
 ```
 
+## Monitoring
+
+Grafana at `http://acelpb.local`, from the home network only (nginx refuses everyone else).
+Prometheus keeps metrics for 90 days (CPU, memory, network, temperatures, ZFS, SMART, systemd
+units), and Loki keeps the systemd journal for 90 days, shipped by Grafana Alloy. Dashboards are
+provisioned from the repo: "NAS overview" (`modules/monitoring-overview.nix`) and "Node Exporter
+Full" (grafana.com 1860). Only Grafana is reachable from outside the NAS; everything else listens
+on 127.0.0.1.
+
+Before the first deploy, on the NAS:
+
+```sh
+(umask 077; head -c 24 /dev/urandom | base64 > /var/lib/secrets/grafana-admin-password)
+(umask 077; head -c 32 /dev/urandom | base64 > /var/lib/secrets/grafana-secret-key)
+```
+
+Log in as the login user with that password. Grafana only reads it on its first start.
+
 ## Working on it
 
 Home system is not Nix based Everything runs in a Podman container. (ensure enough RAM)

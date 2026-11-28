@@ -27,6 +27,7 @@
           ./modules/shares.nix
           ./modules/nextcloud.nix
           ./modules/ddns.nix
+          ./modules/monitoring.nix
         ];
       };
     };

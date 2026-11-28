@@ -8,6 +8,10 @@ or, for repo-only changes, when they were committed. Format based on
 
 ### Added
 
+- Monitoring (`modules/monitoring.nix`): Prometheus with node, ZFS and SMART exporters, Loki fed
+  from the systemd journal by Grafana Alloy, and Grafana at `http://acelpb.local` (home network
+  only) with a "NAS overview" dashboard and "Node Exporter Full". Alloy usage reporting to
+  Grafana Labs is off.
 - Dynamic DNS for `local.acelpb.com` (`modules/ddns.nix`): updates the A and AAAA records through
   the GoDaddy API when the IPv6 address changes (netlink events) or the public IPv4 changes
   (checked every 15 minutes), calling GoDaddy only when an address changed.
