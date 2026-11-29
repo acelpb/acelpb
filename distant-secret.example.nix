@@ -9,6 +9,11 @@
   network = {
     # Where `make deploy` connects.
     nasAddress = "192.168.1.10";
+    # The Proximus box: gateway, DHCP server, DNS for local device names.
+    router = "192.168.1.1";
+    # Address of the ad-blocking DNS (Blocky): fixed, outside the box's DHCP pool. Give it to
+    # clients as DNS server in the box's DHCP settings.
+    dnsAddress = "192.168.1.53";
     # Samba accepts clients from these ranges only.
     ipv4 = "192.168.1.0/24";
     ipv6 = "2001:db8:1234:5678::/64"; # the home /64, set by the ISP

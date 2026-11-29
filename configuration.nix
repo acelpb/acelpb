@@ -28,6 +28,10 @@
       IPv6PrivacyExtensions = "kernel";
     };
     ipv6AcceptRAConfig.Token = "static:${secrets.network.ipv6Token}";
+    # The hostname comes from networking.hostName, not from the box: by default networkd applies
+    # the name the DHCP server sends (that is how the NAS ran as "nas", the name of its
+    # reservation in the box).
+    dhcpV4Config.UseHostname = false;
   };
   time.timeZone = "Europe/Brussels";
 

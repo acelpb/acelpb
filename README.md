@@ -79,6 +79,29 @@ Before the first deploy, on the NAS:
 
 Log in as the login user with that password. Grafana only reads it on its first start.
 
+## Ad blocking (Blocky)
+
+DNS with ad blocking for the whole home network, with Blocky through its native NixOS module
+(`modules/pihole.nix`). Everything is declared there: upstream (Quad9), blocklist (Steven
+Black's unified hosts, refreshed every 4 hours), allowlist. Blocky keeps no state. The NAS takes
+a second, fixed IPv4 address for it (`network.dnsAddress` in `distant-secret.nix`), outside the
+box's DHCP pool. Port 53 is open to the home network only. The NAS itself does not use Blocky,
+so its own DNS keeps working if Blocky is down.
+
+- Stats: the "blocky" dashboard in Grafana (Prometheus metrics). Its buttons pause and resume
+  blocking.
+- Query log: Loki, `{unit="blocky.service"}` in Grafana Explore, kept 90 days.
+- To unblock a domain for good, add it to `blocking.allowlists` and deploy.
+
+In the Proximus box:
+
+- DHCPv4, "Serveur(s) DNSv4": `network.dnsAddress` only. A second server would let devices
+  bypass the blocking at random.
+- IPv6 RA, "Serveur(s) DNSv6": the NAS's public IPv6 (ISP prefix + `network.ipv6Token`).
+  Update it if the ISP prefix changes.
+
+To bypass Blocky when the NAS is down, put the box (`network.router`) back as DNS server.
+
 ## Working on it
 
 Home system is not Nix based Everything runs in a Podman container. (ensure enough RAM)

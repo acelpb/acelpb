@@ -5,6 +5,9 @@ ZFS mirror. See `README.md` for hardware, storage, deployment and open items.
 
 ## Owner preferences
 
+- **Native NixOS first. This is a core principle.** When nixpkgs has a NixOS module or a
+  package for something, use it. Fall back to a container only when no native option exists,
+  and say why.
 - Podman over Docker, FOSS over proprietary, everything declared in Nix rather than set by hand
   on the NAS.
 - Give sources and be precise for factual claims (option names, versions, hardware

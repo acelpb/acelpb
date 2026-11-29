@@ -8,6 +8,11 @@ or, for repo-only changes, when they were committed. Format based on
 
 ### Added
 
+- Ad blocking for the whole home network with Blocky (`modules/pihole.nix`, native NixOS
+  module), handed out as DNS server by the Proximus box. It listens on a second fixed IPv4
+  address and the NAS's public IPv6, forwards to Quad9 and blocks Steven Black's list. Device
+  names (`<device>.home`) and reverse lookups go to the box. Metrics and the "blocky" dashboard
+  in Grafana, query log in Loki. Port 53 open to the home network only.
 - Monitoring (`modules/monitoring.nix`): Prometheus with node, ZFS and SMART exporters, Loki fed
   from the systemd journal by Grafana Alloy, and Grafana at `http://acelpb.local` (home network
   only) with a "NAS overview" dashboard and "Node Exporter Full". Alloy usage reporting to
@@ -36,6 +41,12 @@ or, for repo-only changes, when they were committed. Format based on
   `hardware/disks.nix`, imported through `hardware/default.nix`. The Seagate mount moved from
   `shares.nix` to `hardware/disks.nix`, and `shares.nix` moved to `modules/shares.nix`.
 - Nix files formatted with `nixfmt`; unused arguments and outdated comments removed.
+
+### Fixed
+
+- The NAS ran under the hostname `nas`, sent by the box's DHCP reservation, instead of
+  `acelpb`: networkd no longer takes the hostname from DHCP.
+- The NAS ignores the DNS servers the box hands out, so it does not depend on its own Blocky.
 
 ## 2026-11-24 — First install
 

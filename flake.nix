@@ -28,6 +28,7 @@
           ./modules/nextcloud.nix
           ./modules/ddns.nix
           ./modules/monitoring.nix
+          ./modules/pihole.nix
         ];
       };
     };
