@@ -42,6 +42,10 @@ or, for repo-only changes, when they were committed. Format based on
   `shares.nix` to `hardware/disks.nix`, and `shares.nix` moved to `modules/shares.nix`.
 - Nix files formatted with `nixfmt`; unused arguments and outdated comments removed.
 
+### Changed
+
+- `make deploy` first updates nixpkgs to the latest commit of the channel (`UPDATE=0` skips it).
+
 ### Fixed
 
 - The NAS ran under the hostname `nas`, sent by the box's DHCP reservation, instead of

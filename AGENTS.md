@@ -15,8 +15,9 @@ ZFS mirror. See `README.md` for hardware, storage, deployment and open items.
 
 ## Stack
 
-- NixOS `nixos-26.05`, as a flake. `flake.lock` pins nixpkgs and disko. Only update it
-  (`nix flake update`) when asked.
+- NixOS `nixos-26.05`, as a flake. `flake.lock` pins nixpkgs and disko. `make deploy` moves
+  nixpkgs to the latest `nixos-26.05` commit first (`UPDATE=0` skips that). Do not update the
+  lock otherwise unless asked, and never move to another channel.
 - `system.stateVersion = "26.05"`. Do not change it.
 - Default (LTS) kernel. Do not switch to `linuxPackages_latest` or a custom kernel without
   checking that ZFS supports it and that `it87_wdt` still works. Without the watchdog driver,

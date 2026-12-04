@@ -115,7 +115,11 @@ Flakes only see files that git tracks. Run `git add` on new files before you eva
 ```sh
 make deploy        # nixos-rebuild switch, built on the NAS, as root@$NAS
 make deploy NAS=…  # if the IP changed
+make deploy UPDATE=0  # keep flake.lock as it is
 ```
+
+- Each deploy first updates nixpkgs to the latest `nixos-26.05` commit, so `flake.lock` changes.
+  Commit it once the NAS runs fine; to go back, `git checkout flake.lock` and `make deploy UPDATE=0`.
 
 - A deploy ships the working tree as git sees it, including uncommitted changes to tracked files.
 - New kernel modules only load after a reboot.
