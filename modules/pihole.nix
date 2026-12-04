@@ -12,7 +12,6 @@
 # The NAS itself keeps resolving through systemd-resolved, so its own DNS (ACME, DDNS, updates)
 # still works if Blocky is down.
 {
-  config,
   lib,
   pkgs,
   secrets,
@@ -147,9 +146,15 @@ in
 
   # DNS from the home network only. Port 53 must not be reachable from the internet: the NAS's
   # IPv6 address is public, and an open resolver gets abused for amplification attacks.
-  networking.firewall.extraCommands = lib.concatMapStrings (proto: ''
-    iptables -I nixos-fw -p ${proto} --dport 53 -s ${network.ipv4} -j nixos-fw-accept
-    ip6tables -I nixos-fw -p ${proto} --dport 53 -s ${network.ipv6} -j nixos-fw-accept
-    ip6tables -I nixos-fw -p ${proto} --dport 53 -s fe80::/10 -j nixos-fw-accept
-  '') [ "udp" "tcp" ];
+  networking.firewall.extraCommands =
+    lib.concatMapStrings
+      (proto: ''
+        iptables -I nixos-fw -p ${proto} --dport 53 -s ${network.ipv4} -j nixos-fw-accept
+        ip6tables -I nixos-fw -p ${proto} --dport 53 -s ${network.ipv6} -j nixos-fw-accept
+        ip6tables -I nixos-fw -p ${proto} --dport 53 -s fe80::/10 -j nixos-fw-accept
+      '')
+      [
+        "udp"
+        "tcp"
+      ];
 }
