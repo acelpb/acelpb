@@ -1,7 +1,7 @@
 .PHONY: build-tools check deploy
 
 # The NAS address comes from distant-secret.nix (network.nasAddress); `make deploy NAS=…` overrides it.
-# `make deploy` first moves nixpkgs to the latest nixos-26.05 commit (flake.lock changes; commit it
+# `make deploy` first moves nixpkgs to the latest nixos-26.11 commit (flake.lock changes; commit it
 # afterwards). `make deploy UPDATE=0` deploys the lock as it is, e.g. to go back to a known-good one.
 # NIX_SSHOPTS skips ~/.ssh/config: its macOS-only options (UseKeychain) make Linux ssh refuse it.
 UPDATE ?= 1

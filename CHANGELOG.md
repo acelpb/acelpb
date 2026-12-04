@@ -44,6 +44,10 @@ or, for repo-only changes, when they were committed. Format based on
 
 ### Changed
 
+- NixOS 26.11 (channel `nixos-26.11`; `system.stateVersion` stays 26.05). Kernel stays on the
+  6.18 LTS line, ZFS 2.4.4, Nextcloud 35, PostgreSQL 18; Blocky 0.29 to 0.37. Nextcloud no
+  longer takes `adminuser`/`adminpassFile` (removed upstream; the existing admin is kept). Avahi
+  publishing moved to `services.avahi.settings.publish`, same generated config.
 - `make deploy` first updates nixpkgs to the latest commit of the channel (`UPDATE=0` skips it).
 
 ### Fixed

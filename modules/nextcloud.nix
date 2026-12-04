@@ -4,8 +4,10 @@
 #
 # Before the first deploy, on the NAS:
 #   zfs create -o mountpoint=/srv/nextcloud tank/nextcloud
-#   install -d -m 700 /var/lib/secrets
-#   (umask 077; head -c 24 /dev/urandom | base64 > /var/lib/secrets/nextcloud-adminpass)
+#
+# Since NixOS 26.11, the install creates no admin account. On a fresh install, add one with
+#   nextcloud-occ user:add <user> && nextcloud-occ group:adduser admin <user>
+# The existing admin account on the NAS is unaffected.
 {
   config,
   pkgs,
@@ -37,8 +39,6 @@ in
     database.createLocally = true;
     config = {
       dbtype = "pgsql";
-      adminuser = secrets.user;
-      adminpassFile = "/var/lib/secrets/nextcloud-adminpass";
     };
 
     settings = {

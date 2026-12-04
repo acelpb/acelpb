@@ -11,7 +11,7 @@ I hope to keep it a 8+ years.
 The firmware leaves the ITE IT8613E watchdog running (about 180 s). The NAS reboots unless something feeds the watchdog. Useful if the system freezes.
 
 Since upstream commit `88b2ab346436`, `it87_wdt` reports the watchdog as "left running by firmware", so the kernel feeds it once the module loads. That fix is also proposed for the 5.10 to 6.19 stable kernels. The config loads `it87_wdt` and lets systemd drive it with a 30 s timeout.
-Verified on the default 26.05 kernel (6.18): `wdctl` shows `IT87 WDT`.
+Verified on the default 26.05 kernel (6.18): `wdctl` shows `IT87 WDT`. NixOS 26.11 stays on the 6.18 LTS line.
 
 ## Storage
 Stay on the default kernel. ZFS is an out-of-tree module and may not support
@@ -58,8 +58,10 @@ Before the first deploy, on the NAS:
 ```sh
 zfs create -o mountpoint=/srv/nextcloud tank/nextcloud
 install -d -m 700 /var/lib/secrets
-(umask 077; head -c 24 /dev/urandom | base64 > /var/lib/secrets/nextcloud-adminpass)
 ```
+
+Since NixOS 26.11 the install creates no admin account: add one afterwards with
+`nextcloud-occ user:add <user>` and `nextcloud-occ group:adduser admin <user>`.
 
 ## Monitoring
 
@@ -118,7 +120,7 @@ make deploy NAS=…  # if the IP changed
 make deploy UPDATE=0  # keep flake.lock as it is
 ```
 
-- Each deploy first updates nixpkgs to the latest `nixos-26.05` commit, so `flake.lock` changes.
+- Each deploy first updates nixpkgs to the latest `nixos-26.11` commit, so `flake.lock` changes.
   Commit it once the NAS runs fine; to go back, `git checkout flake.lock` and `make deploy UPDATE=0`.
 
 - A deploy ships the working tree as git sees it, including uncommitted changes to tracked files.
