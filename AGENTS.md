@@ -5,7 +5,7 @@ mail and personal data. See `README.md` for what runs where and how to deploy.
 
 ## Stack
 
-- NixOS on the `nixos-26.05` channel, with no flakes and no `flake.lock`. The channel on the
+- NixOS on the `nixos-26.11` channel, with no flakes and no `flake.lock`. The channel on the
   server decides package versions. The mail server pin in `modules/mail.nix` must match
   the channel.
 - `system.stateVersion = "23.11"`. Do not change it.
@@ -61,7 +61,7 @@ major upgrade, check that their `max-version` allows the new version.
   them unless the task requires it. If you must inspect one, mask both single- and double-quoted
   values and anything inside comments.
 - Never add a new credential to a tracked `.nix` file. Reference a file instead, as in
-  `adminpassFile = "/etc/nixos/secrets/nextcloud_adminpass";`.
+  `hashedPasswordFile = "/etc/nixos/secrets/mail_<name>.hash";`.
 - For containers, use `environmentFiles` as in the Collabora config in `modules/nextcloud.nix`.
 - The GitHub repo is **public**, so treat anything committed as exposed, even if removed later.
 - The local `backup/ac2-pre-squash` branch contains old credentials in its history. Never push it.
@@ -90,7 +90,7 @@ Evaluating the configuration is not enough: the move to 26.05 passed evaluation 
 two services at runtime. Before handing over a change:
 
 1. Look up option and package names with the `nixos` MCP server (see `.mcp.json`), using channel
-   `26.05`. Its default is `unstable`, which can differ from what is deployed. Also check that a
+   `26.11`. Its default is `unstable`, which can differ from what is deployed. Also check that a
    package is not marked insecure: being listed does not mean it builds.
 2. Evaluate the whole configuration with the Podman command in `README.md`.
 3. For refactors, compare the system derivation before and after with `nix-diff`. It should show

@@ -1,6 +1,6 @@
 { config, ... }:
 let
-  release = "nixos-26.05";
+  release = "nixos-26.11";
 in
 {
 
@@ -8,11 +8,16 @@ in
     (builtins.fetchTarball {
 
       url = "https://gitlab.com/simple-nixos-mailserver/nixos-mailserver/-/archive/${release}/nixos-mailserver-${release}.tar.gz";
-      sha256 = "0xp7ip4vafi6wx38ghwa191v4d84h2l9pczw2jzxysh5qdcv4akb";
+      sha256 = "00h7crk5c651ih2vhvbp8kbil05akkkp2jg33ddykciagli97nxf";
     })
   ];
 
   config = {
+
+    # The mail server needs a local caching, DNSSEC-validating resolver (for rspamd and DANE).
+    # Up to 26.05 the mailserver module started kresd itself; since 26.11 we bring our own.
+    # resolveLocalQueries (on by default) points /etc/resolv.conf at it.
+    services.unbound.enable = true;
 
     mailserver = {
       stateVersion = 5;
@@ -28,14 +33,16 @@ in
       # Publish it in DNS as <selector>._domainkey.acelpb.com.
       dkim.defaults.selector = "mail2026";
 
-      # Enable IMAP and POP3
-      enableImap = true;
-      enablePop3 = false;
-      enableImapSsl = true;
-      enablePop3Ssl = true;
+      listeners = {
+        # IMAP and POP3
+        imap.enable = true;
+        pop3.enable = false;
+        imaps.enable = true;
+        pop3s.enable = true;
 
-      # Enable the ManageSieve protocol
-      enableManageSieve = true;
+        # ManageSieve. Since 26.11 it uses implicit TLS on port 4190, not STARTTLS.
+        manageSieve.enable = true;
+      };
 
       # whether to scan inbound emails for viruses (note that this requires at least
       # 1 Gb RAM for the server. Without virus scanning 256 MB RAM should be plenty)

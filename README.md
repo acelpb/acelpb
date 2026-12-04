@@ -3,7 +3,7 @@
 NixOS configuration for one OVH VPS (`vps-0ce22064`) that hosts acelpb.com and a few other
 sites. `configuration.nix` is the entry point, and each service has its own file in `modules/`.
 
-The server runs the `nixos-26.05` channel. There are no flakes, so the channel on the server
+The server runs the `nixos-26.11` channel. There are no flakes, so the channel on the server
 decides package versions.
 
 ## What runs here
@@ -32,7 +32,7 @@ deploy from and on the server, so **losing both means losing them**.
 | File | Contents |
 | --- | --- |
 | `distant-secret.nix` | Admin user, SSH keys, sudo and SSH settings, fail2ban, Nextcloud `hostName` and `home`, mail accounts |
-| `secrets/nextcloud_adminpass` | Nextcloud admin password |
+| `secrets/nextcloud_adminpass` | Nextcloud admin password. No longer read since NixOS 26.11, kept as a record |
 | `secrets/collabora.env` | Collabora admin login, as `username=...` and `password=...` lines |
 | `secrets/mail_*.hash` | Password hashes for mail accounts that use `hashedPasswordFile` |
 
@@ -51,7 +51,7 @@ prek install       # run those checks on every commit
 To check that the whole configuration evaluates, without Nix on your machine:
 
 ```sh
-podman run --rm -v "$PWD":/src:ro,z -e NIX_PATH=nixpkgs=https://nixos.org/channels/nixos-26.05/nixexprs.tar.xz \
+podman run --rm -v "$PWD":/src:ro,z -e NIX_PATH=nixpkgs=https://nixos.org/channels/nixos-26.11/nixexprs.tar.xz \
   docker.io/nixos/nix nix-instantiate '<nixpkgs/nixos>' -A system -I nixos-config=/src/configuration.nix
 ```
 

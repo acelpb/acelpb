@@ -36,6 +36,7 @@
           forms
           groupfolders
           guests
+          memories
           news
           polls
           previewgenerator
@@ -53,15 +54,6 @@
           appName = "shopping_list";
           appVersion = "1.13.1";
         };
-        # nixpkgs only packages Memories for Nextcloud 34 and older. Once the channel packages it
-        # for 35, use that instead.
-        memories = pkgs.fetchNextcloudApp {
-          url = "https://github.com/pulsejet/memories/releases/download/v11.1.4/memories.tar.gz";
-          hash = "sha256-ObXsa/F1M0Qy6MQJoEhNqGb/+QPGNJQsyzxBgJ+QY1M=";
-          license = "agpl3Plus";
-          appName = "memories";
-          appVersion = "11.1.4";
-        };
       };
 
       # Desktop and phone clients hear about changes at once instead of polling.
@@ -76,8 +68,8 @@
         dbtype = "pgsql";
         dbname = "nextcloud";
         dbuser = "nextcloud";
-        adminuser = "aborsu";
-        adminpassFile = "/etc/nixos/secrets/nextcloud_adminpass";
+        # Since NixOS 26.11 the module no longer creates an admin user. The existing admin
+        # account lives in the database; add new ones with nextcloud-occ user:add.
       };
 
       ##

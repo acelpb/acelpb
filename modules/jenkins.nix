@@ -8,7 +8,13 @@
     services.dockerRegistry.port = 5000;
     services.dockerRegistry.openFirewall = false;
 
-    virtualisation.containers.registries.insecure = [ "localhost:5000" ];
+    # The local registry serves plain HTTP.
+    virtualisation.containers.registries.settings.registry = [
+      {
+        location = "localhost:5000";
+        insecure = true;
+      }
+    ];
 
     virtualisation.podman.enable = true;
     virtualisation.podman.dockerSocket.enable = true;
