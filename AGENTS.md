@@ -28,6 +28,9 @@ ZFS mirror. See `README.md` for hardware, storage, deployment and open items.
 ## Layout
 
 `flake.nix` lists the modules. New services get their own file in `modules/`, added to that list.
+`modules/boot.nix` is the boot loader, Secure Boot and initrd SSH; `modules/web.nix` the
+nginx and ACME defaults every site shares; `ram-image/` a RAM-only system started with kexec,
+for work on the SSD without a USB stick.
 `hardware/generated.nix` is generated and gets overwritten whole: do not edit it, put
 hardware settings in `hardware/default.nix` instead. `hardware/disks.nix` holds the disko
 layout, used at install time, and the other mounts. Only ever declare the NVMe system disk
@@ -39,8 +42,25 @@ under `disko.devices`, never the ZFS data disks.
   `labelclear`, `wipefs`, or disko on the data disks) unless explicitly asked for that action.
 - Refer to disks by `/dev/disk/by-id/…` (or `by-uuid`), never by `sdX`. The ids live in
   `distant-secret.nix` under `disks`.
-- The ZFS key lives in `/etc/zfs/keys/tank.key` on the NAS. Never print it, copy it off the
-  NAS or commit it.
+- The `tank` key is not on the NAS (`keylocation=prompt`, `modules/tank-unlock.nix`). Never ask
+  for it, print it or put it on the NAS's disks. The owner types it in the unlock page or in
+  their own SSH session.
+
+## Boot chain and SSD encryption
+
+Secure Boot is enforced with our own keys, the SSD is LUKS2, and the TPM unlocks it only while
+PCR 7 (Secure Boot state) is unchanged and PCR 15 is still zero (`modules/boot.nix`, README
+"System SSD encryption").
+
+- LUKS passphrases and recovery keys never pass through tools or chat: give the owner the
+  commands, they run them in their own SSH session.
+- Before any change to what the TPM measures (Secure Boot, its keys, firmware, the TPM
+  enrollment), have the owner check that the passphrase works
+  (`cryptsetup open --test-passphrase`). On 2026-12-06 it was missing when Secure Boot went on.
+- Do not remove `systemd.tpm2_measured_os=1` or change the crypttab TPM options except as the
+  README's recovery procedure describes, and put them back right after.
+- Limine has no boot counting and the kernel command line is hashed into the signed binary:
+  a generation that does not boot needs a screen. Prefer `nixos-rebuild test` for risky changes.
 
 ## Secrets
 
@@ -66,7 +86,9 @@ commands for diagnosis (`systemctl status`, `zpool status`, `journalctl`) are fi
 
 1. Look up option and package names with the `nixos` MCP server (see `.mcp.json`), using
    channel `26.11`. Its default is `unstable`.
-2. Evaluate the whole system with `make check`.
+2. Evaluate the whole system. `make check` asks for the owner's SSH key passphrase; without a
+   prompt: `podman run --rm -v "$PWD":/src:z -w /src nas-nix-tools bash -c 'nix eval --raw
+   path:.#nixosConfigurations.acelpb.config.system.build.toplevel.drvPath'`.
 3. Run `prek run --all-files` (trailing whitespace, end-of-file, `nixfmt`, `statix`, `deadnix`).
    The Nix tools run in the `nas-nix-tools` image from `make build-tools`.
 4. Say which of these you ran, and that nothing has been tested on the NAS.

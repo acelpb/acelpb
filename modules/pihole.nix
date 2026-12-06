@@ -12,6 +12,7 @@
 # The NAS itself keeps resolving through systemd-resolved, so its own DNS (ACME, DDNS, updates)
 # still works if Blocky is down.
 {
+  config,
   lib,
   pkgs,
   secrets,
@@ -44,8 +45,9 @@ in
     # Fixed address for DNS, next to the DHCP lease, so the box can hand it out.
     address = [ "${network.dnsAddress}/${prefixLength}" ];
     # The box now hands out this NAS as DNS server. Ignore that, so the NAS keeps resolving through
-    # systemd-resolved's fallback servers and does not depend on its own Blocky.
-    dhcpV4Config.UseDNS = false;
+    # systemd-resolved (Quad9 over TLS, configuration.nix) and does not depend on its own Blocky.
+    # (IPv4 is fixed, without DHCPv4: configuration.nix.)
+    dhcpV6Config.UseDNS = false;
     ipv6AcceptRAConfig.UseDNS = false;
   };
 
@@ -73,12 +75,14 @@ in
       };
 
       upstreams = {
-        # Quad9: non-profit, no logging of client IPs, validates DNSSEC.
-        groups.default = [
+        # Quad9: non-profit, no logging of client IPs, validates DNSSEC. Over DNS-over-TLS, so the
+        # ISP does not see the names looked up. #dns.quad9.net is the certificate name to check
+        # (Blocky upstream format: [net:]host[:port][/path][#commonName]).
+        groups.default = map (ip: "tcp-tls:${ip}:853#dns.quad9.net") [
           "9.9.9.9"
           "149.112.112.112"
-          "2620:fe::fe"
-          "2620:fe::9"
+          "[2620:fe::fe]"
+          "[2620:fe::9]"
         ];
         # Start answering at once, even if Quad9 is unreachable at boot.
         init.strategy = "fast";
@@ -93,6 +97,13 @@ in
         # moment later. Lists are refreshed every 4 hours (loading.refreshPeriod default).
         loading.strategy = "fast";
       };
+
+      # Sites on the NAS: answer with the NAS's own addresses, so LAN devices reach them directly
+      # (also over IPv4, which the box does not forward).
+      customDNS.mapping = lib.genAttrs [
+        config.services.grafana.settings.server.domain
+        "unlock.acelpb.com"
+      ] (_: "${secrets.network.nasAddress},${publicIPv6}");
 
       # The box (the DHCP server) knows the device names, under the domain "home" it hands out
       # as search domain: "laptop.home", or just "laptop". Reverse lookups for private addresses
@@ -131,18 +142,19 @@ in
 
   # The dashboard's "disable / enable blocking" buttons call the API from the browser, so it must
   # be on Grafana's origin. Only those two endpoints, home network only.
-  services.nginx.virtualHosts."acelpb.local".locations."/blocky/api/blocking/" = {
-    proxyPass = "http://127.0.0.1:${toString httpPort}/api/blocking/";
-    recommendedProxySettings = true;
-    extraConfig = ''
-      allow 127.0.0.1;
-      allow ::1;
-      allow ${network.ipv4};
-      allow ${network.ipv6};
-      allow fe80::/10;
-      deny all;
-    '';
-  };
+  services.nginx.virtualHosts.${config.services.grafana.settings.server.domain}.locations."/blocky/api/blocking/" =
+    {
+      proxyPass = "http://127.0.0.1:${toString httpPort}/api/blocking/";
+      recommendedProxySettings = true;
+      extraConfig = ''
+        allow 127.0.0.1;
+        allow ::1;
+        allow ${network.ipv4};
+        allow ${network.ipv6};
+        allow fe80::/10;
+        deny all;
+      '';
+    };
 
   # DNS from the home network only. Port 53 must not be reachable from the internet: the NAS's
   # IPv6 address is public, and an open resolver gets abused for amplification attacks.

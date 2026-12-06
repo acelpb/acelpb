@@ -1,7 +1,7 @@
 # Copy to distant-secret.nix (ignored by git) and fill in. Build and deploy with `path:.`,
 # as the Makefile does: a git flake does not see untracked files.
 {
-  # Login user: owns the files on the shares, and is the only Samba user.
+  # Login user: SSH login, Grafana admin, owner of the files on /srv/data and /srv/seagate.
   user = "alice";
   # Public keys allowed to log in as that user and as root.
   sshKeys = [ "ssh-ed25519 AAAA... you@your-machine" ];
@@ -14,7 +14,7 @@
     # Address of the ad-blocking DNS (Blocky): fixed, outside the box's DHCP pool. Give it to
     # clients as DNS server in the box's DHCP settings.
     dnsAddress = "192.168.1.53";
-    # Samba accepts clients from these ranges only.
+    # Home network ranges: Grafana, DNS and the like accept clients from these only.
     ipv4 = "192.168.1.0/24";
     ipv6 = "2001:db8:1234:5678::/64"; # the home /64, set by the ISP
     # Fixed suffix of the NAS's public IPv6 address (AAAA record of local.acelpb.com).

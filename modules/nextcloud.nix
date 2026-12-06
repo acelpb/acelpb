@@ -11,7 +11,6 @@
 {
   config,
   pkgs,
-  secrets,
   ...
 }:
 let
@@ -65,24 +64,9 @@ in
     requires = [ "zfs-mount.service" ];
   };
 
-  services.nginx = {
-    recommendedTlsSettings = true;
-    recommendedOptimisation = true;
-    recommendedGzipSettings = true;
-    virtualHosts.${hostName} = {
-      enableACME = true;
-      forceSSL = true;
-    };
+  # Shared nginx, Let's Encrypt and firewall settings: modules/web.nix.
+  services.nginx.virtualHosts.${hostName} = {
+    enableACME = true;
+    forceSSL = true;
   };
-
-  # Let's Encrypt checks port 80 over IPv6, as the name has only an AAAA record.
-  security.acme = {
-    acceptTerms = true;
-    defaults.email = secrets.acmeEmail;
-  };
-
-  networking.firewall.allowedTCPPorts = [
-    80
-    443
-  ];
 }

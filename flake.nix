@@ -24,12 +24,22 @@
           disko.nixosModules.disko
           ./hardware
           ./configuration.nix
-          ./modules/shares.nix
+          ./modules/boot.nix
           ./modules/nextcloud.nix
           ./modules/ddns.nix
           ./modules/monitoring.nix
           ./modules/pihole.nix
+          ./modules/web.nix
+          ./modules/tank-unlock.nix
         ];
+      };
+
+      # RAM-only system started with kexec, for work on the system SSD without a USB stick.
+      # `make ram-image` builds it on the NAS.
+      nixosConfigurations.acelpb-ram = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        specialArgs = { inherit secrets; };
+        modules = [ ./ram-image ];
       };
     };
 }

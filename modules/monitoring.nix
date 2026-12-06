@@ -1,5 +1,9 @@
 # Monitoring: Prometheus (metrics), Loki + Alloy (logs from the systemd journal) and Grafana,
-# at http://acelpb.local from the home network only. Everything else listens on 127.0.0.1.
+# at https://grafana.acelpb.com from the home network only. Everything else listens on 127.0.0.1.
+#
+# grafana.acelpb.com is public DNS (A and AAAA at GoDaddy, kept on the NAS's addresses by
+# modules/ddns.nix) so that Let's Encrypt can check it; nginx answers 403 to anyone outside the
+# home network. On the LAN, Blocky answers it with the NAS's own addresses (modules/pihole.nix).
 #
 # Before the first deploy, on the NAS:
 #   install -d -m 700 /var/lib/secrets
@@ -175,10 +179,11 @@ in
       server = {
         http_addr = "127.0.0.1";
         http_port = 3000;
-        domain = "acelpb.local";
-        root_url = "http://acelpb.local/";
+        domain = "grafana.acelpb.com";
+        root_url = "https://grafana.acelpb.com/";
       };
       security = {
+        cookie_secure = true; # the session cookie is never sent over plain HTTP
         admin_user = secrets.user;
         admin_password = "$__file{/run/credentials/grafana.service/admin-password}";
         secret_key = "$__file{/run/credentials/grafana.service/secret-key}";
@@ -221,9 +226,18 @@ in
     "secret-key:/var/lib/secrets/grafana-secret-key"
   ];
 
-  # http://acelpb.local, home network only. Plain HTTP: .local names cannot get a public
-  # certificate. Requests from anywhere else get 403, whatever Host header they send.
-  services.nginx.virtualHosts."acelpb.local" = {
+  # The old address, http://acelpb.local, only redirects. (.local names cannot get a public
+  # certificate.)
+  services.nginx.virtualHosts."acelpb.local".locations."/".return =
+    "301 https://${config.services.grafana.settings.server.domain}$request_uri";
+
+  # Home network only: requests from anywhere else get 403, whatever Host header they send.
+  services.nginx.virtualHosts.${config.services.grafana.settings.server.domain} = {
+    enableACME = true;
+    forceSSL = true;
+    extraConfig = ''
+      add_header Strict-Transport-Security "max-age=31536000" always;
+    '';
     locations."/" = {
       proxyPass = "http://127.0.0.1:${toString config.services.grafana.settings.server.http_port}";
       proxyWebsockets = true;

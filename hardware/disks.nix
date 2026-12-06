@@ -21,12 +21,29 @@
             mountOptions = [ "umask=0077" ];
           };
         };
+        # Encrypted with LUKS2 since 2026-12-05 (converted in place, see README "System SSD
+        # encryption"). Unlocked over SSH into the initrd (modules/boot.nix); tpm2-device=auto
+        # lets the TPM do it once a TPM key is enrolled.
         root = {
           size = "100%";
           content = {
-            type = "filesystem";
-            format = "ext4";
-            mountpoint = "/";
+            type = "luks";
+            name = "cryptroot";
+            settings = {
+              # TRIM on the SSD. It shows which blocks are unused, not what is in them.
+              allowDiscards = true;
+              crypttabExtraOpts = [
+                "tpm2-device=auto"
+                # After unlocking, record the volume key in PCR 15. The TPM key is bound to
+                # PCR 15 being still empty, so nothing booted later can unseal it again.
+                "tpm2-measure-pcr=yes"
+              ];
+            };
+            content = {
+              type = "filesystem";
+              format = "ext4";
+              mountpoint = "/";
+            };
           };
         };
       };
