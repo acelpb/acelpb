@@ -17,7 +17,7 @@ in
   # support linuxPackages_latest. The it87_wdt fix is confirmed working on it.
 
   # ZFS: pool "tank" (mirror of the two WD40EZRZ, former QNAP disks), encrypted; its key is not on
-  # the NAS (modules/tank-unlock.nix).
+  # the NAS (modules/tank-unlock/).
   boot.supportedFilesystems = [ "zfs" ];
   boot.zfs.forceImportRoot = false;
   boot.zfs.extraPools = [ "tank" ];

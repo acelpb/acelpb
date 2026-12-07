@@ -26,11 +26,11 @@
           ./configuration.nix
           ./modules/boot.nix
           ./modules/nextcloud.nix
-          ./modules/ddns.nix
+          ./modules/ddns
           ./modules/monitoring.nix
           ./modules/pihole.nix
           ./modules/web.nix
-          ./modules/tank-unlock.nix
+          ./modules/tank-unlock
         ];
       };
 

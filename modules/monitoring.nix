@@ -2,7 +2,7 @@
 # at https://grafana.acelpb.com from the home network only. Everything else listens on 127.0.0.1.
 #
 # grafana.acelpb.com is public DNS (A and AAAA at GoDaddy, kept on the NAS's addresses by
-# modules/ddns.nix) so that Let's Encrypt can check it; nginx answers 403 to anyone outside the
+# modules/ddns/) so that Let's Encrypt can check it; nginx answers 403 to anyone outside the
 # home network. On the LAN, Blocky answers it with the NAS's own addresses (modules/pihole.nix).
 #
 # Before the first deploy, on the NAS:

@@ -31,6 +31,16 @@ ZFS mirror. See `README.md` for hardware, storage, deployment and open items.
 `modules/boot.nix` is the boot loader, Secure Boot and initrd SSH; `modules/web.nix` the
 nginx and ACME defaults every site shares; `ram-image/` a RAM-only system started with kexec,
 for work on the SSD without a USB stick.
+
+Scripts and programs go in their own files (`.sh`, `.py`) next to the module, in a folder per
+module (`modules/tank-unlock/`, `modules/ddns/`), read with `builtins.readFile` into
+`writeShellApplication` or `pkgs.writers.writePython3Bin`, which lint them at build time. Pass
+values from Nix through the unit's `environment`, not by interpolating into the script, so the
+files stay plain shell or Python. Short config snippets (nginx `extraConfig`) can stay inline.
+Our own services merge a sandbox set from `lib/sandbox.nix` into `serviceConfig` (`strict` for
+unprivileged ones, with `DynamicUser` or their own user; `rootSystemWide` only for root work
+that must affect the whole system). A unit with no `User=` runs as root: avoid that. Check a
+unit with `systemd-analyze security` (`--offline=true` on a built unit file).
 `hardware/generated.nix` is generated and gets overwritten whole: do not edit it, put
 hardware settings in `hardware/default.nix` instead. `hardware/disks.nix` holds the disko
 layout, used at install time, and the other mounts. Only ever declare the NVMe system disk
@@ -42,7 +52,7 @@ under `disko.devices`, never the ZFS data disks.
   `labelclear`, `wipefs`, or disko on the data disks) unless explicitly asked for that action.
 - Refer to disks by `/dev/disk/by-id/…` (or `by-uuid`), never by `sdX`. The ids live in
   `distant-secret.nix` under `disks`.
-- The `tank` key is not on the NAS (`keylocation=prompt`, `modules/tank-unlock.nix`). Never ask
+- The `tank` key is not on the NAS (`keylocation=prompt`, `modules/tank-unlock/`). Never ask
   for it, print it or put it on the NAS's disks. The owner types it in the unlock page or in
   their own SSH session.
 

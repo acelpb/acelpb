@@ -76,6 +76,18 @@ or, for repo-only changes, when they were committed. Format based on
   units wait for it. The page is unprivileged and sandboxed and hands the key to a root helper
   over a socket; nginx limits attempts. The key file is gone from the SSD.
 
+- Scripts moved out of the Nix files into their own files, for editors and linters:
+  `modules/tank-unlock/` (`helper.sh`, `web.py`, `notify.sh`) and `modules/ddns/` (`update.sh`,
+  `watch.sh`). Nix passes them their values through the units' environment.
+- Our own services sandboxed from shared sets in `lib/sandbox.nix` (exposure by
+  `systemd-analyze security`, before → after): `ddns-update` 5.2 → 1.1, `tank-locked-notify`
+  5.2 → 1.1, `tank-unlock-web` 1.4 → 0.9, `ddns-watch` 8.0 → 0.7. `ddns-watch` no longer runs as
+  root: it writes to a file and `ddns-update.path` starts the update. The unlock page answers
+  each request in its own thread with a 15 s timeout and rejects a bad `Content-Length`;
+  `ddns-update` accepts only an id-shaped record id from GoDaddy. The root unlock helper keeps
+  its capabilities and the system's mounts, with the options that do not take those away. Not
+  deployed yet.
+
 ### Removed
 
 - Samba and wsdd: no longer used. Avahi stays, for `acelpb.local`, and moved to
@@ -83,6 +95,11 @@ or, for repo-only changes, when they were committed. Format based on
 
 ### Fixed
 
+- `ddns-update` ran about 80 times an hour instead of every 15 minutes: each router
+  advertisement renews the IPv6 address's lifetimes and the kernel reports the address again.
+  `ddns-watch` now signals only a different address line (new address, flags, deletion), and
+  `ddns-update` writes its last-seen address files only when an address changes. Not deployed
+  yet.
 - PostgreSQL collation version mismatch after the 26.11 upgrade (glibc 2.42 to 2.44): indexes
   rebuilt and collation versions refreshed on all databases (2026-12-05).
 - The NAS ran under the hostname `nas`, sent by the box's DHCP reservation, instead of

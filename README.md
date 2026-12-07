@@ -30,7 +30,7 @@ After every reboot `tank` stays locked: Nextcloud is down, everything on the SSD
 monitoring) runs. ntfy.sh sends "acelpb: tank is locked" at boot and every hour after; tapping
 it opens https://unlock.acelpb.com, where Apple Passwords fills in the key (entry
 "unlock.acelpb.com", user `tank`). The page loads the key and starts Nextcloud
-(`modules/tank-unlock.nix`).
+(`modules/tank-unlock/`).
 
 The key: 64 hex characters (`keyformat=hex`, `keylocation=prompt`), in Apple Passwords and on
 paper. Losing both means losing everything on `tank`. To check a copy without changing anything:
@@ -181,11 +181,11 @@ home network.
 
 `https://local.acelpb.com`, reachable from the internet over IPv6 only. The NAS uses a fixed
 IPv6 suffix (`network.ipv6Token` in `distant-secret.nix`), and the AAAA record points to
-`<ISP prefix>` + that suffix. `modules/ddns.nix` keeps the A and AAAA records up to date through
+`<ISP prefix>` + that suffix. `modules/ddns/` keeps the A and AAAA records up to date through
 the GoDaddy API: at once when the IPv6 address changes, and every 15 minutes for the public IPv4.
 It needs a GoDaddy token (scopes `domains.domain:read` and `domains.dns:update`) in
 `/var/lib/secrets/godaddy-token`, and exactly one A and one AAAA record for each name it keeps
-(`local`, `grafana`, `unlock`; the list is in `modules/ddns.nix`). The zone's wildcard `*` and `@`
+(`local`, `grafana`, `unlock`; the list is in `modules/ddns/`). The zone's wildcard `*` and `@`
 point to the OVH server; these explicit records override it.
 
 Every address change the NAS sees is logged, to study how often Proximus changes them:
@@ -211,7 +211,7 @@ Since NixOS 26.11 the install creates no admin account: add one afterwards with
 
 Grafana at `https://grafana.acelpb.com`, from the home network only (nginx refuses everyone
 else). `http://acelpb.local` redirects there. The name has public A and AAAA records at GoDaddy, for
-the Let's Encrypt check, kept up to date by `modules/ddns.nix` like `local`; on the home network
+the Let's Encrypt check, kept up to date by `modules/ddns/` like `local`; on the home network
 Blocky answers it with the NAS's own addresses.
 Prometheus keeps metrics for 90 days (CPU, memory, network, temperatures, ZFS, SMART, systemd
 units), and Loki keeps the systemd journal for 90 days, shipped by Grafana Alloy. Dashboards are
