@@ -22,7 +22,7 @@
   };
 
   # Let's Encrypt account email (expiry warnings).
-  acmeEmail = "a.borsu@gmail.com";
+  acmeEmail = "you@example.com";
 
   # Always /dev/disk/by-id or by-uuid paths: sdX letters change between boots.
   disks = {

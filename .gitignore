@@ -6,3 +6,5 @@ result-*
 *.img
 *.img.zst
 distant-secret.nix
+# Personal follow-ups, not for the public repo.
+TODO.md
