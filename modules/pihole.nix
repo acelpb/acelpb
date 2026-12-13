@@ -37,7 +37,7 @@ let
       }
     } $out \
       --replace-fail '${"$"}{DS_PROMETHEUS}' prometheus \
-      --replace-fail '${"$"}{VAR_BLOCKY_URL}' http://acelpb.local/blocky
+      --replace-fail '${"$"}{VAR_BLOCKY_URL}' https://${config.sites.hosts.grafana.fqdn}/blocky
   '';
 in
 {

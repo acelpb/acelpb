@@ -196,6 +196,26 @@ in
         check_for_plugin_updates = false;
       };
     };
+    # Every plugin from Nix, pinned. Grafana 13 ships several of its own plugins separately; without
+    # this list it downloads and updates them from grafana.com at each start, into /var/lib/grafana
+    # (the module turns that off once the list is set). Nothing else can be installed.
+    declarativePlugins = with pkgs.grafanaPlugins; [
+      prometheus # the data sources below
+      loki
+      grafana-metricsdrilldown-app # Drilldown > Metrics and Logs, browsing without queries
+      grafana-lokiexplore-app
+      # The Canvas panel ("Blocking control" in the blocky dashboard, modules/pihole.nix). Grafana's
+      # own release has it, but nixpkgs builds Grafana from source without it, and has no package:
+      # the one published on grafana.com, the version that matches Grafana 13.3.
+      (grafanaPlugin {
+        pname = "canvas";
+        version = "13.3.1";
+        packages.any = {
+          url = "https://grafana.com/api/plugins/canvas/versions/13.3.1/download";
+          hash = "sha256-t57RJeHPBhaAGvwXFuCo0j3vk5mhF3i02+pzCBWkGQk=";
+        };
+      })
+    ];
     provision = {
       enable = true;
       datasources.settings.datasources = [
