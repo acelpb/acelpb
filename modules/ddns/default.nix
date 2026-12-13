@@ -1,6 +1,6 @@
-# Keeps the A and AAAA records of the NAS's names (GoDaddy DNS: local.acelpb.com, and
-# grafana.acelpb.com for the Let's Encrypt check of modules/monitoring.nix, unlock.acelpb.com for
-# modules/tank-unlock/, media.acelpb.com for modules/media.nix) on its public addresses:
+# Keeps the A and AAAA records of the NAS's names (GoDaddy DNS: every name in sites.hosts,
+# modules/web.nix; the home-only sites have them for the Let's Encrypt check) on its public
+# addresses:
 # - AAAA: <ISP prefix> + the fixed token set in configuration.nix, read from enp4s0.
 # - A: the Proximus box's public IPv4 (the NAS is behind its NAT, so it asks api4.ipify.org).
 #
@@ -18,19 +18,15 @@
 #   install -d -m 700 /var/lib/secrets
 #   (umask 077; cat > /var/lib/secrets/godaddy-token)   # paste, Enter, Ctrl-D
 {
+  config,
   lib,
   pkgs,
   secrets,
   ...
 }:
 let
-  zone = "acelpb.com";
-  names = [
-    "local"
-    "grafana"
-    "unlock"
-    "media"
-  ];
+  inherit (config.sites) zone;
+  names = map (site: site.name) (lib.attrValues config.sites.hosts);
   interface = "enp4s0";
   suffix = secrets.network.ipv6Token;
   sandbox = import ../../lib/sandbox.nix;

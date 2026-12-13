@@ -98,13 +98,11 @@ in
         loading.strategy = "fast";
       };
 
-      # Sites on the NAS: answer with the NAS's own addresses, so LAN devices reach them directly
-      # (also over IPv4, which the box does not forward).
-      customDNS.mapping = lib.genAttrs [
-        config.services.grafana.settings.server.domain
-        "unlock.acelpb.com"
-        "media.acelpb.com" # modules/media.nix
-      ] (_: "${secrets.network.nasAddress},${publicIPv6}");
+      # Sites on the NAS (sites.hosts, modules/web.nix): answer with the NAS's own addresses, so
+      # LAN devices reach them directly (also over IPv4, which the box does not forward).
+      customDNS.mapping = lib.genAttrs (map (site: site.fqdn) (lib.attrValues config.sites.hosts)) (
+        _: "${secrets.network.nasAddress},${publicIPv6}"
+      );
 
       # The box (the DHCP server) knows the device names, under the domain "home" it hands out
       # as search domain: "laptop.home", or just "laptop". Reverse lookups for private addresses
@@ -142,20 +140,11 @@ in
   ];
 
   # The dashboard's "disable / enable blocking" buttons call the API from the browser, so it must
-  # be on Grafana's origin. Only those two endpoints, home network only.
-  services.nginx.virtualHosts.${config.services.grafana.settings.server.domain}.locations."/blocky/api/blocking/" =
-    {
-      proxyPass = "http://127.0.0.1:${toString httpPort}/api/blocking/";
-      recommendedProxySettings = true;
-      extraConfig = ''
-        allow 127.0.0.1;
-        allow ::1;
-        allow ${network.ipv4};
-        allow ${network.ipv6};
-        allow fe80::/10;
-        deny all;
-      '';
-    };
+  # be on Grafana's origin. Only /api/blocking/, home network only like all of Grafana.
+  services.nginx.virtualHosts.${config.sites.hosts.grafana.fqdn}.locations."/blocky/api/blocking/" = {
+    proxyPass = "http://127.0.0.1:${toString httpPort}/api/blocking/";
+    recommendedProxySettings = true;
+  };
 
   # DNS from the home network only. Port 53 must not be reachable from the internet: the NAS's
   # IPv6 address is public, and an open resolver gets abused for amplification attacks.

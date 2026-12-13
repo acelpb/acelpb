@@ -24,7 +24,7 @@
   ...
 }:
 let
-  domain = "unlock.acelpb.com";
+  domain = config.sites.hosts.unlock.fqdn; # modules/web.nix
   pool = "tank";
   webPort = 8740;
   helperSocket = "/run/tank-unlock/helper.sock";

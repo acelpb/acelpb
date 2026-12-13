@@ -1,6 +1,6 @@
-# Nextcloud on local.acelpb.com, reachable from the internet over IPv6 only (the address comes
-# from the static token set in configuration.nix). Same versions as the VPS (Nextcloud 35,
-# PostgreSQL 18) so its data can be moved here later.
+# Nextcloud on local.acelpb.com (sites.hosts.nextcloud, modules/web.nix), reachable from the
+# internet over IPv6 only (the address comes from the static token set in configuration.nix).
+# Same versions as the VPS (Nextcloud 35, PostgreSQL 18) so its data can be moved here later.
 #
 # Before the first deploy, on the NAS:
 #   zfs create -o mountpoint=/srv/nextcloud tank/nextcloud
@@ -15,14 +15,14 @@
   ...
 }:
 let
-  hostName = "local.acelpb.com";
+  inherit (config.sites.hosts.nextcloud) fqdn;
   dataDir = "/srv/nextcloud"; # ZFS dataset tank/nextcloud
 in
 {
   services.nextcloud = {
     enable = true;
     package = pkgs.nextcloud35;
-    inherit hostName;
+    hostName = fqdn;
     https = true;
     datadir = dataDir;
 
@@ -80,7 +80,7 @@ in
   };
 
   # Shared nginx, Let's Encrypt and firewall settings: modules/web.nix.
-  services.nginx.virtualHosts.${hostName} = {
+  services.nginx.virtualHosts.${fqdn} = {
     enableACME = true;
     forceSSL = true;
   };

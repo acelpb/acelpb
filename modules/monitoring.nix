@@ -17,6 +17,7 @@
   ...
 }:
 let
+  host = config.sites.hosts.grafana.fqdn; # modules/web.nix
   exporters = config.services.prometheus.exporters;
 
   lokiUrl = "http://127.0.0.1:${toString config.services.loki.configuration.server.http_listen_port}";
@@ -179,8 +180,8 @@ in
       server = {
         http_addr = "127.0.0.1";
         http_port = 3000;
-        domain = "grafana.acelpb.com";
-        root_url = "https://grafana.acelpb.com/";
+        domain = host;
+        root_url = "https://${host}/";
       };
       security = {
         cookie_secure = true; # the session cookie is never sent over plain HTTP
@@ -228,11 +229,10 @@ in
 
   # The old address, http://acelpb.local, only redirects. (.local names cannot get a public
   # certificate.)
-  services.nginx.virtualHosts."acelpb.local".locations."/".return =
-    "301 https://${config.services.grafana.settings.server.domain}$request_uri";
+  services.nginx.virtualHosts."acelpb.local".locations."/".return = "301 https://${host}$request_uri";
 
-  # Home network only: requests from anywhere else get 403, whatever Host header they send.
-  services.nginx.virtualHosts.${config.services.grafana.settings.server.domain} = {
+  # Home network only: sites.hosts.grafana in modules/web.nix.
+  services.nginx.virtualHosts.${host} = {
     enableACME = true;
     forceSSL = true;
     extraConfig = ''
@@ -242,14 +242,6 @@ in
       proxyPass = "http://127.0.0.1:${toString config.services.grafana.settings.server.http_port}";
       proxyWebsockets = true;
       recommendedProxySettings = true;
-      extraConfig = ''
-        allow 127.0.0.1;
-        allow ::1;
-        allow ${secrets.network.ipv4};
-        allow ${secrets.network.ipv6};
-        allow fe80::/10;
-        deny all;
-      '';
     };
   };
 }

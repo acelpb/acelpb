@@ -17,12 +17,13 @@
 #   systemctl start jellyfin
 # Then at once the setup wizard on https://media.acelpb.com (README "Media").
 {
+  config,
   pkgs,
   secrets,
   ...
 }:
 let
-  host = "media.acelpb.com";
+  host = config.sites.hosts.media.fqdn; # modules/web.nix
   mediaDir = "/srv/media"; # ZFS dataset tank/media
   port = 8096; # Jellyfin's default HTTP port, set in its own network.xml, not by the module
 in
@@ -63,7 +64,7 @@ in
     startAfterUnlock = [ "jellyfin.service" ];
   };
 
-  # Allow/deny in the location, not the server: Let's Encrypt must reach /.well-known/acme-challenge.
+  # Home network only: sites.hosts.media in modules/web.nix.
   services.nginx.virtualHosts.${host} = {
     enableACME = true;
     forceSSL = true;
@@ -75,13 +76,6 @@ in
       proxyWebsockets = true; # live updates, SyncPlay
       recommendedProxySettings = true;
       extraConfig = ''
-        allow 127.0.0.1;
-        allow ::1;
-        allow ${secrets.network.ipv4};
-        allow ${secrets.network.ipv6};
-        allow fe80::/10;
-        deny all;
-
         # Streams: no buffering to disk, no timeout while paused.
         proxy_buffering off;
         proxy_read_timeout 1h;

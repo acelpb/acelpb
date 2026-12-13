@@ -185,7 +185,7 @@ IPv6 suffix (`network.ipv6Token` in `distant-secret.nix`), and the AAAA record p
 the GoDaddy API: at once when the IPv6 address changes, and every 15 minutes for the public IPv4.
 It needs a GoDaddy token (scopes `domains.domain:read` and `domains.dns:update`) in
 `/var/lib/secrets/godaddy-token`, and exactly one A and one AAAA record for each name it keeps
-(`local`, `grafana`, `unlock`, `media`; the list is in `modules/ddns/`). The zone's wildcard `*` and `@`
+(every site in `sites.hosts`, `modules/web.nix`). The zone's wildcard `*` and `@`
 point to the OVH server; these explicit records override it.
 
 Every address change the NAS sees is logged, to study how often Proximus changes them:
