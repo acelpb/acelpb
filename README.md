@@ -179,7 +179,9 @@ home network.
 
 ## Nextcloud
 
-`https://local.acelpb.com`, reachable from the internet over IPv6 only. The NAS uses a fixed
+`https://cloud.acelpb.com`, reachable from the internet over IPv6 and IPv4 (the Proximus box
+forwards TCP 80 and 443 to the NAS). Office documents open in Collabora,
+`https://collabora.acelpb.com` (`modules/collabora.nix`). The NAS uses a fixed
 IPv6 suffix (`network.ipv6Token` in `distant-secret.nix`), and the AAAA record points to
 `<ISP prefix>` + that suffix. `modules/ddns/` keeps the A and AAAA records up to date through
 the GoDaddy API: at once when the IPv6 address changes, and every 15 minutes for the public IPv4.
@@ -194,18 +196,36 @@ Every address change the NAS sees is logged, to study how often Proximus changes
 journalctl -u ddns-update -o short-iso -g '^IP (change|first seen):'
 ```
 
-Data in the ZFS dataset `tank/nextcloud` (`/srv/nextcloud`), database in PostgreSQL 18 on the
-system disk. Same versions as the VPS, so its data can be moved here later.
+Data in the ZFS dataset `tank/nextcloud` (`/srv/nextcloud`: `config/config.php` and `data/`),
+database in PostgreSQL 18 on the system disk. Apps come from Nix only (`extraApps`); an app
+enabled in the database but missing there ends up disabled. Mail goes out through the VPS's
+mail server, logged in as `cloud@acelpb.com` on port 465 (TLS).
 
 Before the first deploy, on the NAS:
 
 ```sh
 zfs create -o mountpoint=/srv/nextcloud tank/nextcloud
 install -d -m 700 /var/lib/secrets
+(umask 077; cat > /var/lib/secrets/nextcloud-smtp-password)   # paste, Enter, Ctrl-D
 ```
 
-Since NixOS 26.11 the install creates no admin account: add one afterwards with
-`nextcloud-occ user:add <user>` and `nextcloud-occ group:adduser admin <user>`.
+Without the password file the Nextcloud units do not start. systemd copies it when a unit starts: after changing it, `systemctl restart phpfpm-nextcloud`.
+
+### Move from the VPS (December 2026)
+
+Nextcloud ran on the OVH VPS (`../acelpb`) until December 2026. The data was seeded from the old
+QNAP backup of the VPS, then synced from the VPS with rsync (previews copied last). The database
+came over as a `pg_dump`. Kept from the VPS's
+`config.php`: `instanceid`, `passwordsalt`, `secret` (encrypted values and the
+`appdata_<instanceid>` folder depend on them) and the settings set with `occ`. The data folder
+moved, so its storage id in `oc_storages` was renamed from `local::/var/www/nextcloud/data/` to
+`local::/srv/nextcloud/data/`.
+
+The NixOS `override.config.php` merges into `config.php` with `array_replace_recursive`, so a
+list there replaces entries by position only: a longer list in `config.php` keeps its extra
+entries. The VPS's `apps_paths`, `trusted_proxies`, `default_certificates_bundle_path` and tool
+paths were therefore deleted from `config.php`. `overwrite.cli.url` must stay in `config.php`
+itself: notify_push reads only that file.
 
 ## Monitoring
 
@@ -331,7 +351,5 @@ make deploy UPDATE=0  # keep flake.lock as it is
 ## Plans
 - Snapshots and off-site backup with sanoid/syncoid and `zfs send`. The Seagate (1 TB) is too
   small for all of `tank`, but can hold the most important folders.
-- Move the VPS Nextcloud data to local.acelpb.com, then add Collabora, notify_push, mail and
-  the other apps.
 - Mail for acelpb.com, hosted here, paying only for outbound sending.
 - Home Assistant through the NixOS module (`extraComponents`, no add-ons).

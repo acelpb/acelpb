@@ -17,7 +17,7 @@
     # Home network ranges: Grafana, DNS and the like accept clients from these only.
     ipv4 = "192.168.1.0/24";
     ipv6 = "2001:db8:1234:5678::/64"; # the home /64, set by the ISP
-    # Fixed suffix of the NAS's public IPv6 address (AAAA record of local.acelpb.com).
+    # Fixed suffix of the NAS's public IPv6 address (AAAA records of the public sites).
     ipv6Token = "::10";
   };
 

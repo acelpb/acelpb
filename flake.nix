@@ -26,6 +26,7 @@
           ./configuration.nix
           ./modules/boot.nix
           ./modules/nextcloud.nix
+          ./modules/collabora.nix
           ./modules/ddns
           ./modules/media.nix
           ./modules/monitoring.nix

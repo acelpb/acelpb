@@ -77,11 +77,12 @@ in
     sites = {
       zone = "acelpb.com";
       hosts = {
-        # Public: over IPv6 only (the box does not forward IPv4 to the NAS).
+        # Public, over IPv6 and IPv4 (the box forwards TCP 80 and 443 to the NAS).
         nextcloud = {
-          name = "local";
+          name = "cloud";
           public = true;
         };
+        collabora.public = true; # modules/collabora.nix
         # Public on purpose: a reboot while away must not wait until coming home.
         unlock.public = true; # modules/tank-unlock/
         grafana = { }; # modules/monitoring.nix

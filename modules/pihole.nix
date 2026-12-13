@@ -99,7 +99,7 @@ in
       };
 
       # Sites on the NAS (sites.hosts, modules/web.nix): answer with the NAS's own addresses, so
-      # LAN devices reach them directly (also over IPv4, which the box does not forward).
+      # LAN devices reach them directly, also over IPv4 (no hairpin through the box).
       customDNS.mapping = lib.genAttrs (map (site: site.fqdn) (lib.attrValues config.sites.hosts)) (
         _: "${secrets.network.nasAddress},${publicIPv6}"
       );
