@@ -1,6 +1,6 @@
 # Keeps the A and AAAA records of the NAS's names (GoDaddy DNS: local.acelpb.com, and
 # grafana.acelpb.com for the Let's Encrypt check of modules/monitoring.nix, unlock.acelpb.com for
-# modules/tank-unlock/) on its public addresses:
+# modules/tank-unlock/, media.acelpb.com for modules/media.nix) on its public addresses:
 # - AAAA: <ISP prefix> + the fixed token set in configuration.nix, read from enp4s0.
 # - A: the Proximus box's public IPv4 (the NAS is behind its NAT, so it asks api4.ipify.org).
 #
@@ -29,6 +29,7 @@ let
     "local"
     "grafana"
     "unlock"
+    "media"
   ];
   interface = "enp4s0";
   suffix = secrets.network.ipv6Token;

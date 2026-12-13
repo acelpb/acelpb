@@ -185,7 +185,7 @@ IPv6 suffix (`network.ipv6Token` in `distant-secret.nix`), and the AAAA record p
 the GoDaddy API: at once when the IPv6 address changes, and every 15 minutes for the public IPv4.
 It needs a GoDaddy token (scopes `domains.domain:read` and `domains.dns:update`) in
 `/var/lib/secrets/godaddy-token`, and exactly one A and one AAAA record for each name it keeps
-(`local`, `grafana`, `unlock`; the list is in `modules/ddns/`). The zone's wildcard `*` and `@`
+(`local`, `grafana`, `unlock`, `media`; the list is in `modules/ddns/`). The zone's wildcard `*` and `@`
 point to the OVH server; these explicit records override it.
 
 Every address change the NAS sees is logged, to study how often Proximus changes them:
@@ -250,6 +250,40 @@ In the Proximus box:
   Update it if the ISP prefix changes.
 
 To bypass Blocky when the NAS is down, put the box (`network.router`) back as DNS server.
+
+## Media (Jellyfin)
+
+`https://media.acelpb.com`, from the home network only (`modules/media.nix`, native NixOS
+module). On the Samsung TV: the Jellyfin app, server `https://media.acelpb.com`.
+
+Files are on the dataset `tank/media` (`/srv/media`), library in `library/`, one folder per
+kind and language (`movies-en`, `movies-fr`, `movies-de`, `series-en`, `series-fr`, …), group
+`media` (the login user is in it). Like Nextcloud, Jellyfin waits for the unlock. Hardware
+transcoding: Intel Quick Sync (QSV), preset on its first start.
+
+Setup, once:
+
+1. GoDaddy: an A and an AAAA record for `media` (`modules/ddns/` corrects them).
+2. Deploy. Then, on the NAS:
+
+   ```sh
+   zfs create -o mountpoint=/srv/media -o recordsize=1M tank/media
+   install -d -m 2775 -g media /srv/media /srv/media/library \
+     /srv/media/library/movies-en /srv/media/library/series-en   # and so on
+   systemctl start jellyfin
+   ls -l /dev/dri   # renderD128 must exist for hardware transcoding
+   ```
+
+3. At once, `https://media.acelpb.com`: the setup wizard (the first visitor creates the admin
+   account). One library per folder: `…/movies-en` as Movies in English, `…/series-fr` as Shows
+   in French, and so on, so that each gets metadata in its language.
+   Then one account per family member (Dashboard → Users).
+4. Dashboard → Playback → Transcoding: check that Intel QuickSync is selected, play something
+   that needs transcoding, and look for `h264_qsv`/`hevc_qsv` in the playback info.
+
+Name files the way Jellyfin expects (`Movie Name (2010)/Movie Name (2010).mkv`,
+`Show/Season 01/Show S01E01.mkv`): https://jellyfin.org/docs/general/server/media/movies and
+`…/shows`.
 
 ## Working on it
 

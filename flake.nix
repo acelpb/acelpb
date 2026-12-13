@@ -27,6 +27,7 @@
           ./modules/boot.nix
           ./modules/nextcloud.nix
           ./modules/ddns
+          ./modules/media.nix
           ./modules/monitoring.nix
           ./modules/pihole.nix
           ./modules/web.nix

@@ -4,7 +4,7 @@
 #
 # - Boot: the pool is imported, but no key is loaded (keylocation=prompt, requestEncryptionCredentials
 #   off). Everything on the SSD runs (DNS, monitoring, the unlock page). Units that need the pool's
-#   data (tankUnlock.dataUnits, set by the modules that own them, like Nextcloud) are skipped
+#   data (tankUnlock.dataUnits, set by the modules that own them: Nextcloud, media) are skipped
 #   while their dataset is not mounted, and the unlock starts tankUnlock.startAfterUnlock.
 # - The page (tank-unlock-web) is unprivileged and sandboxed. It passes the key to a root helper
 #   over a Unix socket (tank-unlock-helper@, one instance per connection), which runs

@@ -103,6 +103,7 @@ in
       customDNS.mapping = lib.genAttrs [
         config.services.grafana.settings.server.domain
         "unlock.acelpb.com"
+        "media.acelpb.com" # modules/media.nix
       ] (_: "${secrets.network.nasAddress},${publicIPv6}");
 
       # The box (the DHCP server) knows the device names, under the domain "home" it hands out
