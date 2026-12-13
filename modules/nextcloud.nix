@@ -10,6 +10,7 @@
 # The existing admin account on the NAS is unaffected.
 {
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -62,6 +63,20 @@ in
   systemd.services.phpfpm-nextcloud = {
     after = [ "zfs-mount.service" ];
     requires = [ "zfs-mount.service" ];
+  };
+
+  # Skipped while tank is locked, started by the unlock (modules/tank-unlock/).
+  tankUnlock = {
+    dataUnits = lib.genAttrs [
+      "nextcloud-setup"
+      "nextcloud-update-db"
+      "phpfpm-nextcloud"
+      "nextcloud-cron"
+    ] (_: dataDir);
+    startAfterUnlock = [
+      "nextcloud-setup.service"
+      "phpfpm-nextcloud.service"
+    ];
   };
 
   # Shared nginx, Let's Encrypt and firewall settings: modules/web.nix.
