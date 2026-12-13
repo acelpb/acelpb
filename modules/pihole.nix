@@ -139,11 +139,34 @@ in
     }
   ];
 
-  # The dashboard's "disable / enable blocking" buttons call the API from the browser, so it must
-  # be on Grafana's origin. Only /api/blocking/, home network only like all of Grafana.
-  services.nginx.virtualHosts.${config.sites.hosts.grafana.fqdn}.locations."/blocky/api/blocking/" = {
-    proxyPass = "http://127.0.0.1:${toString httpPort}/api/blocking/";
-    recommendedProxySettings = true;
+  # The dashboard's "Blocking control" buttons (a Canvas panel) call Blocky's API from the browser,
+  # so it is on Grafana's origin: /api/blocking/ only (status, enable, disable). Blocky's API has no
+  # login of its own; on top of the home-network rule of all of Grafana, nginx lets a request
+  # through only
+  # - from someone logged in to Grafana: it asks Grafana's /api/user with the request's cookies
+  #   (200 for a valid session, 401 otherwise), and
+  # - with the header X-Grafana-Action: 1, which the Canvas buttons send. A page on another site
+  #   cannot add it (no CORS here), nor can a plain link, an <img> or a form: this blocks requests
+  #   forged from elsewhere in a logged-in browser.
+  services.nginx.virtualHosts.${config.sites.hosts.grafana.fqdn}.locations = {
+    "/blocky/api/blocking/" = {
+      proxyPass = "http://127.0.0.1:${toString httpPort}/api/blocking/";
+      recommendedProxySettings = true;
+      extraConfig = ''
+        if ($http_x_grafana_action != "1") {
+          return 403;
+        }
+        auth_request /blocky/grafana-session;
+      '';
+    };
+    "= /blocky/grafana-session" = {
+      proxyPass = "http://127.0.0.1:${toString config.services.grafana.settings.server.http_port}/api/user";
+      extraConfig = ''
+        internal;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+      '';
+    };
   };
 
   # DNS from the home network only. Port 53 must not be reachable from the internet: the NAS's
