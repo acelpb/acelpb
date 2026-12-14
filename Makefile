@@ -4,16 +4,23 @@
 # `make deploy` first moves nixpkgs to the latest nixos-26.11 commit (flake.lock changes; commit it
 # afterwards). `make deploy UPDATE=0` deploys the lock as it is, e.g. to go back to a known-good one.
 # NIX_SSHOPTS skips ~/.ssh/config: its macOS-only options (UseKeychain) make Linux ssh refuse it.
+# The Nix store and Nix's fetch cache live in two podman volumes, so nixpkgs and the tools are
+# downloaded once, not at every run; GitHub lookups such as the nixos-26.11 branch are cached for
+# an hour (Nix's tarball-ttl). On first use podman fills the store volume from the image;
+# `make build-tools` empties both so they follow the new image.
 UPDATE ?= 1
-RUN = podman run --rm -it -e NAS="$(NAS)" -e NIX_SSHOPTS="-F /dev/null" -v "$(CURDIR)":/src:z -v "$(HOME)/.ssh":/root/.ssh:ro,z -w /src nas-nix-tools bash -ic
+VOLUMES = -v nas-nix-store:/nix -v nas-nix-cache:/root/.cache/nix
+RUN = podman run --rm -it -e NAS="$(NAS)" -e NIX_SSHOPTS="-F /dev/null" $(VOLUMES) -v "$(CURDIR)":/src:z -v "$(HOME)/.ssh":/root/.ssh:ro,z -w /src nas-nix-tools bash -ic
 
 build-tools:
 	podman build -t nas-nix-tools -f Containerfile .
+	podman volume rm -f nas-nix-store nas-nix-cache
 check:
 	$(RUN) 'nix eval --raw path:.#nixosConfigurations.acelpb.config.system.build.toplevel.drvPath'
+# nixos-rebuild comes from the flake's own nixpkgs (flake.lock), not the registry's unstable one.
 deploy:
 	$(RUN) '$(if $(filter 1,$(UPDATE)),nix flake update nixpkgs --flake path:. && )NAS=$${NAS:-$$(nix eval --raw --file distant-secret.nix network.nasAddress)} && \
-	  nix run nixpkgs#nixos-rebuild -- switch --flake path:.#acelpb --target-host root@$$NAS --build-host root@$$NAS'
+	  nix run --inputs-from path:. nixpkgs#nixos-rebuild -- switch --flake path:.#acelpb --target-host root@$$NAS --build-host root@$$NAS'
 # Builds the RAM-only system (ram-image/) on the NAS and keeps it at /root/ram-image. It changes
 # nothing on the NAS beyond that store path: starting it (/root/ram-image/kexec-boot) is a
 # separate, manual step.

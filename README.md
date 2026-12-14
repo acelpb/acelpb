@@ -315,8 +315,11 @@ Everything builds from `path:.`: the folder as it is on disk, untracked files in
 flake would not see `distant-secret.nix`). To evaluate without SSH or a passphrase prompt:
 
 ```sh
-podman run --rm -v "$PWD":/src:z -w /src nas-nix-tools bash -c 'nix eval --raw path:.#nixosConfigurations.acelpb.config.system.build.toplevel.drvPath'
+podman run --rm -v nas-nix-store:/nix -v nas-nix-cache:/root/.cache/nix -v "$PWD":/src:z -w /src nas-nix-tools bash -c 'nix eval --raw path:.#nixosConfigurations.acelpb.config.system.build.toplevel.drvPath'
 ```
+
+The two volumes keep the Nix store and Nix's download cache between runs (the `Makefile` uses
+them too); without them every run downloads nixpkgs again. `make build-tools` empties them.
 
 ## Deploying
 
