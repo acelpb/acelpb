@@ -89,10 +89,27 @@ in
       };
 
       blocking = {
-        denylists.ads = [ "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts" ];
+        # StevenBlack's lists (https://github.com/StevenBlack/hosts): the unified hosts (ads,
+        # trackers, malware) and its extensions, each alone ("<name>-only"). One group per list,
+        # so the query log says which list blocked a name.
+        denylists =
+          let
+            stevenBlack = path: [ "https://raw.githubusercontent.com/StevenBlack/hosts/master/${path}" ];
+          in
+          {
+            ads = stevenBlack "hosts";
+            porn = stevenBlack "alternates/porn-only/hosts";
+            gambling = stevenBlack "alternates/gambling-only/hosts";
+            fakenews = stevenBlack "alternates/fakenews-only/hosts";
+          };
         # Domains to never block go here, e.g. allowlists.ads = [ "example.com" ] (inline
         # entries are accepted next to URLs).
-        clientGroupsBlock.default = [ "ads" ];
+        clientGroupsBlock.default = [
+          "ads"
+          "porn"
+          "gambling"
+          "fakenews"
+        ];
         # Download the lists in the background: DNS works from the first second, blocking a
         # moment later. Lists are refreshed every 4 hours (loading.refreshPeriod default).
         loading.strategy = "fast";
