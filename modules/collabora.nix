@@ -24,10 +24,74 @@ in
         enable = false;
         termination = true;
       };
-      net.listen = "loopback";
+      net = {
+        listen = "loopback";
+        # Hosts a document may pull data from: =WEBSERVICE(), external cell references, linked
+        # images and HTML. The default is localhost and every private range, i.e. Loki,
+        # Prometheus and Blocky's API on 127.0.0.1 and the whole LAN, for anyone who can edit a
+        # document. Never empty: with no list LibreOffice allows every host (HostFilter). A
+        # shorter list does not replace the defaults either: coolwsd keeps its built-in
+        # host[1]..host[13] underneath and reads indexes until one is missing, so every index is
+        # filled (empty entries are skipped). "nothing.invalid" never resolves (RFC 6761).
+        lok_allow.host = [ "nothing\\.invalid" ] ++ lib.replicate 13 "";
+        # Also a data source (coolwsd adds post_allow hosts to the list above). Only nginx, on
+        # ::1, needs to POST here (/cool/convert-to for Nextcloud's previews). Indexes 0..12.
+        post_allow.host = [ "::1" ] ++ lib.replicate 12 "";
+      };
       # On by default (coolwsd.xml). Not needed, and it would be a login prompt on the internet.
       admin_console.enable = false;
+      allow_update_popup = false;
     };
+  };
+
+  # coolwsd also adds the WOPI hosts (cloud.acelpb.com, which resolves to loopback here) to the
+  # data sources, matched by name only, on any port: that would still reach 127.0.0.1:3100 and
+  # the like. So at the network level, the cool user may only open connections to loopback on
+  # 443 (nginx: Nextcloud's WOPI endpoints), nothing else on the NAS, the LAN or the internet.
+  # Replies on connections nginx opens to coolwsd are let through (ESTABLISHED).
+  networking.firewall.extraCommands = ''
+    ip46tables -N cool-egress 2>/dev/null || true
+    ip46tables -F cool-egress
+    ip46tables -D OUTPUT -m owner --uid-owner cool -j cool-egress 2>/dev/null || true
+    ip46tables -A OUTPUT -m owner --uid-owner cool -j cool-egress
+    ip46tables -A cool-egress -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+    ip46tables -A cool-egress -o lo -p tcp --dport 443 -j RETURN
+    ip46tables -A cool-egress -j REJECT
+  '';
+  networking.firewall.extraStopCommands = ''
+    ip46tables -D OUTPUT -m owner --uid-owner cool -j cool-egress 2>/dev/null || true
+    ip46tables -F cool-egress 2>/dev/null || true
+    ip46tables -X cool-egress 2>/dev/null || true
+  '';
+
+  # The module sets no sandbox (systemd-analyze security: 9.2 UNSAFE), and coolwsd parses
+  # documents from the internet. What its own per-document jails still allow: they use mount and
+  # user namespaces (mount_namespaces, no setcap binaries), so no RestrictNamespaces, PrivateUsers,
+  # SystemCallFilter (@mount) or CapabilityBoundingSet here.
+  systemd.services.coolwsd.serviceConfig = {
+    NoNewPrivileges = true;
+    ProtectSystem = "strict"; # /var/lib/cool stays writable (StateDirectory)
+    ProtectHome = true;
+    PrivateTmp = true;
+    ProtectKernelTunables = true;
+    ProtectKernelModules = true;
+    ProtectKernelLogs = true;
+    ProtectControlGroups = true;
+    ProtectClock = true;
+    ProtectHostname = true;
+    RestrictRealtime = true;
+    RestrictSUIDSGID = true;
+    LockPersonality = true;
+    SystemCallArchitectures = "native";
+    RestrictAddressFamilies = [
+      "AF_UNIX"
+      "AF_INET"
+      "AF_INET6"
+      "AF_NETLINK"
+    ];
+    # Loopback only, as above; the firewall rule narrows it to port 443.
+    IPAddressAllow = "localhost";
+    IPAddressDeny = "any";
   };
 
   # Nextcloud asks Collabora for document previews (/cool/convert-to) through this name: over
