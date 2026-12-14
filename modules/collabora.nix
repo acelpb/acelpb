@@ -3,13 +3,14 @@
 # (services.collabora-online); on the VPS it was the collabora/code container.
 #
 # Public, like Nextcloud: the browser loads the editor from this name directly.
-{ config, ... }:
+{ config, lib, ... }:
 let
   inherit (config.sites.hosts.collabora) fqdn;
   nextcloud = config.sites.hosts.nextcloud.fqdn;
   cfg = config.services.collabora-online;
   # net.listen = "loopback" binds ::1 only (checked with ss on the NAS), not 127.0.0.1.
   upstream = "http://[::1]:${toString cfg.port}";
+  occ = lib.getExe config.services.nextcloud.occ;
 in
 {
   services.collabora-online = {
@@ -37,6 +38,20 @@ in
     "::1" = [ fqdn ];
   };
 
+  # Nextcloud's side (the richdocuments app), set at every start of nextcloud-setup instead of by
+  # hand in the admin page. wopi_url: where Nextcloud reaches Collabora (over loopback, through
+  # /etc/hosts above); public_wopi_url: where browsers load the editor. wopi_allowlist: the only
+  # addresses that may call Nextcloud's WOPI endpoints (read and save files). Collabora calls back
+  # through cloud.acelpb.com, which also points to loopback (notify_push.bendDomainToLocalhost).
+  # Empty would let any address in with a document's access token, which the browser holds too;
+  # Collabora's signed requests (WOPI proof) would also stop that, but the NixOS package cannot
+  # load a proof key (coolwsd looks for it inside its read-only store path).
+  systemd.services.nextcloud-setup.script = lib.mkAfter ''
+    ${occ} config:app:set richdocuments wopi_url --value="https://${fqdn}/"
+    ${occ} config:app:set richdocuments public_wopi_url --value="https://${fqdn}"
+    ${occ} config:app:set richdocuments wopi_allowlist --value="127.0.0.1,::1"
+  '';
+
   # Shared nginx, Let's Encrypt and firewall settings: modules/web.nix.
   services.nginx.virtualHosts.${fqdn} = {
     enableACME = true;
@@ -46,8 +61,8 @@ in
       "/" = {
         proxyPass = upstream;
         proxyWebsockets = true;
+        recommendedProxySettings = true; # Host, X-Forwarded-For and the like
         extraConfig = ''
-          proxy_set_header Host $host;
           proxy_read_timeout 36000s;
         '';
       };
@@ -56,11 +71,11 @@ in
       "~* ^/(cool|lool)/(convert-to|get-thumbnail|extract-link-targets|extract-document-structure|transform-document-structure|render-search-result)" =
         {
           proxyPass = upstream;
+          recommendedProxySettings = true;
           extraConfig = ''
             allow 127.0.0.1;
             allow ::1;
             deny all;
-            proxy_set_header Host $host;
           '';
         };
       # Admin console: turned off above, and not exposed either.
