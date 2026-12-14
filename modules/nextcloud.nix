@@ -78,7 +78,10 @@ in
     };
 
     settings = {
-      log_type = "file";
+      # Straight into the journal with real priorities (php-systemd, added by the module), so
+      # Alloy ships it to Loki and Grafana. Nextcloud has one log writer only: Administration →
+      # Logging and the "Errors in the log" check read the file log and stay empty.
+      log_type = "systemd";
       default_phone_region = "BE";
       maintenance_window_start = 1; # 01:00 UTC: heavy background jobs run at night
 

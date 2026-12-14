@@ -22,6 +22,23 @@ let
 
   lokiUrl = "http://127.0.0.1:${toString config.services.loki.configuration.server.http_listen_port}";
 
+  # Normalisation for services that write every line at priority info and put the level in the
+  # text: Collabora ("] ERR "), notify_push ("] ERROR "), and any other that does the same
+  # ("[ERR]", "level=error"). Lines with a real priority are left alone: Nextcloud (log_type
+  # systemd), Jellyfin (<N> prefix, modules/media.nix) and Grafana (syslog) log natively. Lines move
+  # to the journal's level names, so the "level" label (and the overview's Errors panel) sees them.
+  # Each pattern is a regex inside a LogQL string inside an Alloy string, hence four backslashes
+  # for one (the match stage rejects LogQL's backtick raw strings).
+  levelInText = levels: ''(^\\\\[[^\\\\]]*\\\\] \\\\[|\\\\] |level=)(${levels})\\\\b'';
+  relevel = level: levels: ''
+    stage.match {
+      selector = "{level=~\"notice|info|debug\"} |~ \"${levelInText levels}\""
+      stage.static_labels {
+        values = { level = "${level}" }
+      }
+    }
+  '';
+
   dashboards = pkgs.linkFarm "grafana-dashboards" [
     {
       # "Node Exporter Full", grafana.com dashboard 1860, revision 46.
@@ -39,7 +56,7 @@ let
   ];
 
   alloyConfig = pkgs.writeText "config.alloy" ''
-    // Systemd journal -> Loki, labelled by unit, syslog identifier and priority.
+    // Systemd journal -> Loki, labelled by unit, syslog identifier and priority (level).
     loki.relabel "journal" {
       forward_to = []
 
@@ -61,7 +78,15 @@ let
       max_age       = "12h"
       relabel_rules = loki.relabel.journal.rules
       labels        = { host = "${config.networking.hostName}" }
-      forward_to    = [loki.write.local.receiver]
+      forward_to    = [loki.process.levels.receiver]
+    }
+
+    loki.process "levels" {
+      forward_to = [loki.write.local.receiver]
+
+    ${relevel "crit" "FTL|CRT|FATAL|CRITICAL|fatal|crit|critical"}
+    ${relevel "err" "ERR|ERROR|error|eror"}
+    ${relevel "warning" "WRN|WARN|WARNING|warn|warning"}
     }
 
     loki.write "local" {
@@ -190,6 +215,11 @@ in
         secret_key = "$__file{/run/credentials/grafana.service/secret-key}";
       };
       users.allow_sign_up = false;
+      # To the journal through syslog (/dev/log), with real priorities (error → err, warn →
+      # warning). On the console it would write every line at priority info, level in the text.
+      log.mode = "syslog";
+      # Section [log.syslog]. Without a tag, Go's syslog names Grafana by its Nix store path.
+      "log.syslog".tag = "grafana";
       analytics = {
         reporting_enabled = false;
         check_for_updates = false;

@@ -54,6 +54,67 @@ in
   };
   users.groups.render.members = [ "jellyfin" ];
 
+  # Jellyfin's logging config, declared instead of the copy it writes on its first start (it never
+  # rewrites an existing logging.default.json). The same as its built-in default, except that the
+  # console sink starts each line with <N>, the syslog priority of the level: journald reads that
+  # prefix (SyslogLevelPrefix, on by default) and drops it, so Jellyfin's errors are errors in the
+  # journal and in Grafana. Serilog.Expressions (ExpressionTemplate) ships with Jellyfin 10.11.
+  # Not a logging.json override: .NET merges lists by position, so the default sink's
+  # outputTemplate would stay next to the formatter. Only the first line of a multi-line
+  # exception gets the priority; the journal stores each line as its own entry.
+  systemd.tmpfiles.settings.jellyfin-logging."${config.services.jellyfin.configDir}/logging.default.json"."L+".argument =
+    toString (
+      pkgs.writeText "jellyfin-logging.default.json" (
+        builtins.toJSON {
+          Serilog = {
+            MinimumLevel = {
+              Default = "Information";
+              Override = {
+                Microsoft = "Warning";
+                "Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager" = "Error";
+                "Microsoft.AspNetCore.DataProtection.Repositories.EphemeralXmlRepository" = "Error";
+                "Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware" = "Error";
+                System = "Warning";
+              };
+            };
+            WriteTo = [
+              {
+                Name = "Console";
+                Args.formatter = {
+                  type = "Serilog.Templates.ExpressionTemplate, Serilog.Expressions";
+                  # No timestamp: the journal has its own.
+                  template =
+                    "{#if @l = 'Fatal'}<2>{#else if @l = 'Error'}<3>{#else if @l = 'Warning'}<4>"
+                    + "{#else if @l = 'Information'}<6>{#else}<7>{#end}"
+                    + "[{@l:u3}] [{ThreadId}] {SourceContext}: {@m}\n{@x}";
+                };
+              }
+              {
+                Name = "Async";
+                Args.configure = [
+                  {
+                    Name = "File";
+                    Args = {
+                      path = "%JELLYFIN_LOG_DIR%//log_.log";
+                      rollingInterval = "Day";
+                      retainedFileCountLimit = 3;
+                      rollOnFileSizeLimit = true;
+                      fileSizeLimitBytes = 100000000;
+                      outputTemplate = "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz}] [{Level:u3}] [{ThreadId}] {SourceContext}: {Message}{NewLine}{Exception}";
+                    };
+                  }
+                ];
+              }
+            ];
+            Enrich = [
+              "FromLogContext"
+              "WithThreadId"
+            ];
+          };
+        }
+      )
+    );
+
   # The module's ProtectSystem = true makes /usr and /boot read-only only, but keep the library
   # explicitly writable: the OpenSubtitles plugin saves subtitles next to the videos. (A
   # ReadOnlyPaths on /srv/media made every download fail.) The files are group-writable (media).
