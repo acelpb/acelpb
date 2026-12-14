@@ -117,34 +117,59 @@ in
   '';
 
   # Shared nginx, Let's Encrypt and firewall settings: modules/web.nix.
+  # Only the paths Collabora's own proxy documentation lists (Proxy_settings, nginx with SSL
+  # termination; etc/nginx/coolwsd.conf in its source), not a catch-all: coolwsd answers more,
+  # e.g. /hosting/wopiAccessCheck, which makes it connect to a URL given in the request.
   services.nginx.virtualHosts.${fqdn} = {
     enableACME = true;
     forceSSL = true;
-    locations = {
-      # Editor, WOPI discovery, capabilities and the document websocket.
-      "/" = {
-        proxyPass = upstream;
-        proxyWebsockets = true;
-        recommendedProxySettings = true; # Host, X-Forwarded-For and the like
-        extraConfig = ''
-          proxy_read_timeout 36000s;
-        '';
-      };
-      # Every upload-and-convert endpoint (the names in coolwsd 25.04), under its current and its
-      # old (lool) prefix: the NAS itself only. Otherwise anyone can make LibreOffice parse files.
-      "~* ^/(cool|lool)/(convert-to|get-thumbnail|extract-link-targets|extract-document-structure|transform-document-structure|render-search-result)" =
-        {
+    # Image upload and "insert" in the editor (nginx's default is 10 MB).
+    extraConfig = "client_max_body_size 30m;";
+    locations =
+      let
+        proxied = {
           proxyPass = upstream;
-          recommendedProxySettings = true;
-          extraConfig = ''
-            allow 127.0.0.1;
-            allow ::1;
-            deny all;
-          '';
+          recommendedProxySettings = true; # Host, X-Forwarded-For and the like
         };
-      # Admin console: turned off above, and not exposed either.
-      "~* ^/(cool|lool)/(adminws|getMetrics)".return = "403";
-      "^~ /browser/dist/admin/".return = "403";
-    };
+      in
+      {
+        # Static files of the editor.
+        "^~ /browser" = proxied;
+        # WOPI discovery and capabilities (read by Nextcloud).
+        "^~ /hosting/discovery" = proxied;
+        "^~ /hosting/capabilities" = proxied;
+        # Document websocket, downloads, presentations and image upload. A plain prefix, not ^~
+        # as in the documentation: ^~ would skip the regex locations below.
+        "/cool/" = proxied // {
+          proxyWebsockets = true;
+          extraConfig = "proxy_read_timeout 36000s;";
+        };
+        # Every upload-and-convert endpoint (the names in coolwsd 25.04), under its current and
+        # its old (lool) prefix: the NAS itself only. Otherwise anyone can make LibreOffice parse
+        # files.
+        "~* ^/(cool|lool)/(convert-to|get-thumbnail|extract-link-targets|extract-document-structure|transform-document-structure|render-search-result)" =
+          {
+            proxyPass = upstream;
+            # No X-Forwarded-For here (so no recommendedProxySettings): coolwsd checks every
+            # address in it against net.post_allow, which holds only ::1, and refused Nextcloud's
+            # conversions when it reached nginx over 127.0.0.1. nginx is the gate for these paths.
+            extraConfig = ''
+              allow 127.0.0.1;
+              allow ::1;
+              deny all;
+              proxy_set_header Host $host;
+            '';
+          };
+        # Admin console: turned off above, and not exposed either.
+        "~* ^/(cool|lool)/(adminws|getMetrics)".return = "403";
+        "^~ /browser/dist/admin/".return = "403";
+        # An editor has nothing to index.
+        "= /robots.txt".extraConfig = ''
+          default_type text/plain;
+          return 200 "User-agent: *\nDisallow: /\n";
+        '';
+        # Everything else stays inside nginx.
+        "/".return = "404";
+      };
   };
 }
