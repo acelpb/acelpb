@@ -179,6 +179,15 @@ in
     after = [ "zfs-mount.service" ];
     requires = [ "zfs-mount.service" ];
   };
+  # Public links get an expiry date 3 months out by default (the sharer can change or remove it;
+  # not enforced, and no password required). Applies to new links only. Set at every start of
+  # nextcloud-setup, like the richdocuments settings (modules/collabora.nix): they live in the
+  # database, not in config.php.
+  systemd.services.nextcloud-setup.script = lib.mkAfter ''
+    ${occ} config:app:set core shareapi_default_expire_date --value=yes
+    ${occ} config:app:set core shareapi_expire_after_n_days --value=90
+  '';
+
   systemd.services.phpfpm-nextcloud = {
     after = [ "zfs-mount.service" ];
     requires = [ "zfs-mount.service" ];
